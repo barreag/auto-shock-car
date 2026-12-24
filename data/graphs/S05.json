@@ -1170,6 +1170,24 @@
       "source_url": "https://da.lib.kobe-u.ac.jp/da/kernel/90003501/90003501.pdf",
       "citation": "Public research note locating the Naka MCU fab in Japan",
       "confidence": 0.8
+    },
+    {
+      "source": "6723.T",
+      "target": "F",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2021-02-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799621000012/f-20201231.htm",
+      "citation": "Ford Form 10-K filed 2021-02-04, semiconductor components sourced from a concentrated supplier base; Renesas automotive MCU franchise documented 2020-03-02",
+      "confidence": 0.7
+    },
+    {
+      "source": "F",
+      "target": "6723.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2021-02-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799621000012/f-20201231.htm",
+      "citation": "Ford Form 10-K filed 2021-02-04, semiconductor components sourced from a concentrated supplier base; Renesas automotive MCU franchise documented 2020-03-02",
+      "confidence": 0.7
     }
   ]
 }

@@ -1,4 +1,9 @@
-"""SEC EDGAR filing reader and supply-shock insight collector."""
+"""SEC EDGAR filing reader and supply-shock insight collector.
+
+SEC Fair Access rejects placeholder User-Agents such as addresses at
+``noreply.github.com`` with HTTP 403. Set ``SEC_EDGAR_USER_AGENT`` to a
+declared application name plus a real contact email.
+"""
 
 from __future__ import annotations
 
@@ -31,9 +36,11 @@ SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 SEC_SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
 SEC_ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
+SEC_INDEX_JSON_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/index.json"
 
 TRIGGER_FORMS = ("8-K", "8-K/A", "6-K", "6-K/A")
-IMPACT_FORMS = ("10-Q", "10-Q/A", "10-K", "10-K/A", "20-F", "20-F/A")
+IMPACT_FORMS = ("10-Q", "10-Q/A", "10-K", "10-K/A", "20-F", "20-F/A", "6-K", "6-K/A")
+EXHIBIT_FORMS = ("8-K", "8-K/A", "6-K", "6-K/A")
 
 SHOCK_KEYWORDS: dict[str, FailureMode] = {
     "plant fire": "natural_disaster_plant_fire",
@@ -52,15 +59,26 @@ IMPACT_KEYWORDS: dict[str, ImpactType] = {
     "production cut": "production_cut",
     "production reduction": "production_cut",
     "reduced production": "production_cut",
+    "production disruption": "production_cut",
+    "drop in automobile production": "production_cut",
+    "relocate production": "production_cut",
     "unscheduled downtime": "plant_downtime",
     "plant halt": "plant_downtime",
     "plant downtime": "plant_downtime",
+    "supplier fire": "plant_downtime",
     "parts shortage": "parts_shortage",
     "semiconductor shortage": "parts_shortage",
     "supplier disruption": "parts_shortage",
+    "key supplier": "parts_shortage",
     "cost impact": "cost_impact",
     "no material impact": "no_material_impact",
 }
+
+IMPACT_PATTERNS: tuple[tuple[re.Pattern[str], ImpactType, str], ...] = (
+    (re.compile(r"restart(?:ing)?(?:\s+\w+){0,6}\s+production", re.IGNORECASE), "production_cut", "restarting production"),
+    (re.compile(r"drop in (?:automobile |vehicle )?production", re.IGNORECASE), "production_cut", "drop in automobile production"),
+    (re.compile(r"relocat(?:e|ing) production", re.IGNORECASE), "production_cut", "relocate production"),
+)
 
 UNITS_RE = re.compile(
     r"\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\s*(?:units|vehicles|cars|trucks)\b",
@@ -98,6 +116,12 @@ def resolve_user_agent(explicit: str | None = None) -> str:
         raise UserAgentError(
             "SEC EDGAR requires a declared User-Agent. Set SEC_EDGAR_USER_AGENT "
             "or pass --user-agent, for example 'auto-shock-car research contact@example.com'."
+        )
+    if "noreply.github.com" in value.lower():
+        raise UserAgentError(
+            "SEC EDGAR Fair Access rejects noreply.github.com User-Agents with HTTP 403. "
+            "Set SEC_EDGAR_USER_AGENT to a real contact email, for example "
+            "'auto-shock-car research contact@example.com'."
         )
     return value
 
@@ -200,6 +224,32 @@ def is_impact_form(form_type: str) -> bool:
     return _normalize_form(form_type) in IMPACT_FORMS
 
 
+def is_exhibit_form(form_type: str) -> bool:
+    return _normalize_form(form_type) in EXHIBIT_FORMS
+
+
+def _event_term_hit(sentence: str, event_terms: list[str] | None) -> bool:
+    if not event_terms:
+        return True
+    lowered = sentence.lower()
+    return any(term.lower() in lowered for term in event_terms if term.strip())
+
+
+def match_impact_sentence(sentence: str) -> tuple[list[str], ImpactType] | None:
+    lowered = sentence.lower()
+    matched = [kw for kw in IMPACT_KEYWORDS if kw in lowered]
+    impact_type: ImpactType | None = IMPACT_KEYWORDS[matched[0]] if matched else None
+    for pattern, patterned_type, label in IMPACT_PATTERNS:
+        if pattern.search(sentence):
+            if label not in matched:
+                matched.append(label)
+            if impact_type is None:
+                impact_type = patterned_type
+    if not matched or impact_type is None:
+        return None
+    return matched, impact_type
+
+
 class InsightExtractor(Protocol):
     """Pluggable extractor. The deterministic implementation is the default."""
 
@@ -212,7 +262,14 @@ class InsightExtractor(Protocol):
 
 
 class DeterministicInsightExtractor:
-    """Keyword and regex extractor with no model or network dependency."""
+    """Keyword and regex extractor with no model or network dependency.
+
+    ``event_terms`` optionally restricts matches to sentences that mention at
+    least one event-specific token such as ``Renesas``, ``Noto``, or ``Ukraine``.
+    """
+
+    def __init__(self, event_terms: list[str] | None = None) -> None:
+        self.event_terms = event_terms
 
     def extract(
         self,
@@ -226,6 +283,8 @@ class DeterministicInsightExtractor:
 
         if is_trigger_form(form):
             for sentence in sentences:
+                if not _event_term_hit(sentence, self.event_terms):
+                    continue
                 matched = [kw for kw in SHOCK_KEYWORDS if kw in sentence.lower()]
                 if not matched:
                     continue
@@ -242,20 +301,32 @@ class DeterministicInsightExtractor:
                 )
 
         if is_impact_form(form):
-            for sentence in sentences:
-                matched = [kw for kw in IMPACT_KEYWORDS if kw in sentence.lower()]
-                if not matched:
-                    continue
-                receipts.append(
-                    OperationalImpactReceipt(
-                        filing=filing,
-                        impact_type=IMPACT_KEYWORDS[matched[0]],
-                        verbatim_quote=sentence,
-                        quantitative_hints=extract_quantitative_hints(sentence),
-                        role="evaluation_ground_truth",
-                    )
-                )
+            receipts.extend(self.extract_impact_receipts(text, filing))
         return candidates, receipts
+
+    def extract_impact_receipts(
+        self,
+        text: str,
+        filing: EdgarFilingRef,
+    ) -> list[OperationalImpactReceipt]:
+        receipts: list[OperationalImpactReceipt] = []
+        for sentence in split_sentences(text):
+            if not _event_term_hit(sentence, self.event_terms):
+                continue
+            matched = match_impact_sentence(sentence)
+            if matched is None:
+                continue
+            _, impact_type = matched
+            receipts.append(
+                OperationalImpactReceipt(
+                    filing=filing,
+                    impact_type=impact_type,
+                    verbatim_quote=sentence,
+                    quantitative_hints=extract_quantitative_hints(sentence),
+                    role="evaluation_ground_truth",
+                )
+            )
+        return receipts
 
 
 def assert_receipts_are_evaluation_only(receipts: Iterable[OperationalImpactReceipt]) -> None:
@@ -268,6 +339,24 @@ def filing_document_url(cik: str, accession_number: str, document: str) -> str:
     cik_nolead = str(int(cik))
     accession = accession_number.replace("-", "")
     return SEC_ARCHIVES_URL.format(cik=cik_nolead, accession=accession, document=document)
+
+
+def filing_index_json_url(cik: str, accession_number: str) -> str:
+    cik_nolead = str(int(cik))
+    accession = accession_number.replace("-", "")
+    return SEC_INDEX_JSON_URL.format(cik=cik_nolead, accession=accession)
+
+
+_EXHIBIT_SKIP_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".pdf", ".zip", ".xml", ".xsd", ".json")
+_EXHIBIT_NAME_RE = re.compile(r"(?:^|[^a-z0-9])(?:ex|exhibit)[-_]?99", re.IGNORECASE)
+
+
+def is_operational_exhibit(name: str, doc_type: str = "") -> bool:
+    lowered_name = name.lower()
+    if lowered_name.endswith(_EXHIBIT_SKIP_SUFFIXES):
+        return False
+    haystack = f"{name} {doc_type}".lower()
+    return bool(_EXHIBIT_NAME_RE.search(name) or "ex-99" in haystack or "exhibit 99" in haystack)
 
 
 def us_filing_tickers(data_dir: Path | str | None = None) -> list[str]:
@@ -337,6 +426,11 @@ class EdgarClient:
                 response = self.session.get(url, headers=self._headers(), timeout=self.timeout_s)
                 if response.status_code in {429, 503}:
                     raise EdgarError(f"EDGAR HTTP {response.status_code} for {url}")
+                if response.status_code == 403:
+                    raise EdgarError(
+                        f"EDGAR HTTP 403 for {url}. SEC Fair Access requires a declared "
+                        "User-Agent with a real contact email in SEC_EDGAR_USER_AGENT."
+                    )
                 response.raise_for_status()
                 path.write_bytes(response.content)
                 return response.content
@@ -439,6 +533,38 @@ class EdgarClient:
                 break
         return refs
 
+    def list_exhibit_urls(self, filing: EdgarFilingRef) -> list[str]:
+        """Return Exhibit 99 document URLs for an 8-K or 6-K filing."""
+        if not is_exhibit_form(filing.form_type):
+            return []
+        try:
+            payload = self.get_json(filing_index_json_url(filing.cik, filing.accession_number))
+        except EdgarError:
+            return []
+        directory = payload.get("directory") or {}
+        items = directory.get("item") or []
+        if isinstance(items, dict):
+            items = [items]
+        urls: list[str] = []
+        primary_name = filing.filing_url.rsplit("/", 1)[-1]
+        for item in items:
+            name = str(item.get("name") or "")
+            doc_type = str(item.get("type") or item.get("description") or "")
+            if not name or name == primary_name:
+                continue
+            if not is_operational_exhibit(name, doc_type):
+                continue
+            urls.append(filing_document_url(filing.cik, filing.accession_number, name))
+        return urls
+
+    def filing_text_with_exhibits(self, filing: EdgarFilingRef) -> tuple[str, list[str]]:
+        primary = self.get_text(filing.filing_url)
+        exhibits: list[str] = []
+        if is_exhibit_form(filing.form_type):
+            for url in self.list_exhibit_urls(filing):
+                exhibits.append(self.get_text(url))
+        return primary, exhibits
+
 
 def parse_filing_text(
     raw: str,
@@ -472,12 +598,15 @@ def collect_insights(
     max_filings: int = 15,
     extractor: InsightExtractor | None = None,
     keyword_search: bool = False,
+    event_terms: list[str] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
+    engine = extractor or DeterministicInsightExtractor(event_terms=event_terms)
     forms: list[str] = []
     if include_triggers:
         forms.extend(["8-K", "6-K"])
     if include_impacts:
-        forms.extend(["10-Q", "10-K", "20-F"])
+        forms.extend(["10-Q", "10-K", "20-F", "6-K"])
+    forms = list(dict.fromkeys(forms))
     candidates: list[EdgarShockCandidate] = []
     receipts: list[OperationalImpactReceipt] = []
     filings: list[EdgarFilingRef] = []
@@ -496,10 +625,29 @@ def collect_insights(
         )
         for ref in refs:
             filings.append(ref)
-            html = client.get_text(ref.filing_url)
-            found_candidates, found_receipts = parse_filing_text(html, ref, extractor=extractor)
+            html, exhibit_htmls = client.filing_text_with_exhibits(ref)
+            found_candidates, found_receipts = parse_filing_text(html, ref, extractor=engine)
             candidates.extend(found_candidates)
             receipts.extend(found_receipts)
+            for exhibit_html in exhibit_htmls:
+                exhibit_candidates, exhibit_receipts = parse_filing_text(
+                    exhibit_html, ref, extractor=engine
+                )
+                candidates.extend(exhibit_candidates)
+                if exhibit_receipts:
+                    receipts.extend(exhibit_receipts)
+                    continue
+                exhibit_text = (
+                    html_to_text(exhibit_html)
+                    if "<" in exhibit_html and ">" in exhibit_html
+                    else exhibit_html
+                )
+                extract_impacts = getattr(engine, "extract_impact_receipts", None)
+                if extract_impacts is None:
+                    continue
+                extra_receipts = extract_impacts(exhibit_text, ref)
+                assert_receipts_are_evaluation_only(extra_receipts)
+                receipts.extend(extra_receipts)
 
     return {
         "filings": [row.model_dump(mode="json") for row in filings],

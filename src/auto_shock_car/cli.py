@@ -12,6 +12,7 @@ import pandas as pd
 from auto_shock_car import __version__
 from auto_shock_car.catalog import load_shocks, load_tickers
 from auto_shock_car.edgar import (
+    DeterministicInsightExtractor,
     EdgarClient,
     collect_insights,
     default_search_window,
@@ -60,12 +61,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     search = sub.add_parser(
         "edgar-search",
-        help="Search EDGAR for 8-K/6-K shock triggers and 10-Q/10-K/20-F operational receipts",
+        help=(
+            "Search EDGAR for 8-K/6-K shock triggers and 10-Q/10-K/20-F/6-K operational receipts. "
+            "Requires SEC_EDGAR_USER_AGENT with a real contact email."
+        )
     )
     search.add_argument("--data-dir", type=Path, default=None)
     search.add_argument("--cache-dir", type=Path, default=None, help="Override data/cache/edgar")
     search.add_argument("--offline", action="store_true", help="Use cached EDGAR responses only")
-    search.add_argument("--user-agent", default=None, help="SEC User-Agent; defaults to SEC_EDGAR_USER_AGENT")
+    search.add_argument(
+        "--user-agent",
+        default=None,
+        help=(
+            "SEC User-Agent; defaults to SEC_EDGAR_USER_AGENT. "
+            "Must include a real contact email; noreply.github.com is rejected with HTTP 403."
+        ),
+    )
     search.add_argument("--tickers", nargs="*", default=None, help="Defaults to US-filing catalog tickers")
     search.add_argument("--start", default=None, help="Inclusive start date YYYY-MM-DD")
     search.add_argument("--end", default=None, help="Inclusive end date YYYY-MM-DD")
@@ -73,13 +84,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--kind",
         choices=["triggers", "impacts", "all"],
         default="all",
-        help="triggers=8-K/6-K, impacts=10-Q/10-K/20-F, all=both",
+        help="triggers=8-K/6-K, impacts=10-Q/10-K/20-F/6-K, all=both",
     )
     search.add_argument("--max-filings", type=int, default=15)
     search.add_argument("--keyword-search", action="store_true", help="Also query the EDGAR full-text search index")
+    search.add_argument(
+        "--event-terms",
+        nargs="*",
+        default=None,
+        help="Optional event tokens that a matched sentence must mention, e.g. Renesas Noto Ukraine",
+    )
     search.add_argument("--out", type=Path, default=Path("data/cache/edgar/insights.json"))
 
-    parse = sub.add_parser("edgar-parse", help="Parse local or cached EDGAR HTML/text filings")
+    parse = sub.add_parser(
+        "edgar-parse",
+        help="Parse local or cached EDGAR HTML/text filings, including 6-K operational receipts",
+    )
     parse.add_argument("paths", nargs="+", type=Path, help="Local filing HTML or text files")
     parse.add_argument("--form-type", required=True, help="Form type such as 8-K or 10-Q")
     parse.add_argument("--ticker", default="UNKNOWN")
@@ -88,6 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
     parse.add_argument("--filing-date", required=True, help="Filing date YYYY-MM-DD")
     parse.add_argument("--report-date", default=None)
     parse.add_argument("--filing-url", default="local://filing")
+    parse.add_argument(
+        "--event-terms",
+        nargs="*",
+        default=None,
+        help="Optional event tokens that a matched sentence must mention",
+    )
     parse.add_argument("--out", type=Path, default=Path("data/cache/edgar/parsed.json"))
     return parser
 
@@ -174,6 +200,7 @@ def cmd_edgar_search(args: argparse.Namespace) -> int:
         include_impacts=args.kind in {"impacts", "all"},
         max_filings=args.max_filings,
         keyword_search=args.keyword_search,
+        event_terms=args.event_terms,
     )
     write_insight_outputs(payload, args.out)
     print(
@@ -201,10 +228,11 @@ def cmd_edgar_parse(args: argparse.Namespace) -> int:
         report_date=parse_iso_date(args.report_date),
         filing_url=args.filing_url,
     )
+    extractor = DeterministicInsightExtractor(event_terms=args.event_terms)
     candidates = []
     receipts = []
     for path in args.paths:
-        found_candidates, found_receipts = parse_filing_path(path, filing)
+        found_candidates, found_receipts = parse_filing_path(path, filing, extractor=extractor)
         candidates.extend(found_candidates)
         receipts.extend(found_receipts)
     payload = {

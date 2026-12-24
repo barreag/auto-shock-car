@@ -17,8 +17,9 @@ def test_graph_features_for_renesas_fire(data_dir):
     f_ford = extract_pair_features(graph, ford, shock)
     assert f_renesas["hop_distance"] == 0
     assert f_toyota["hop_distance"] <= 2
-    assert f_toyota["hop_distance"] < f_ford["hop_distance"] or f_ford["hop_distance"] >= 2
+    assert f_ford["hop_distance"] <= 2
     assert f_toyota["hq_country_match"] == 1
+    assert f_ford["hq_country_match"] == 0
     assert set(FEATURE_COLUMNS).issubset(f_toyota)
 
 

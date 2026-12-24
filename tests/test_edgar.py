@@ -14,6 +14,7 @@ from auto_shock_car.edgar import (
     UserAgentError,
     collect_insights,
     html_to_text,
+    is_impact_form,
     parse_filing_path,
     resolve_user_agent,
 )
@@ -45,6 +46,8 @@ def test_user_agent_required(monkeypatch):
     assert resolve_user_agent(None) == UA
     with pytest.raises(UserAgentError):
         EdgarClient(user_agent="", offline=False)
+    with pytest.raises(UserAgentError, match="noreply.github.com"):
+        resolve_user_agent("auto-shock-car noreply@noreply.github.com")
 
 
 def test_html_cleaning_strips_scripts_styles_and_keeps_table_text():
@@ -262,6 +265,8 @@ def test_cli_edgar_search_offline_from_cache(tmp_path: Path, data_dir: Path, mon
                     },
                 }
                 return Resp(json.dumps(payload).encode("utf-8"))
+            if url.endswith("index.json"):
+                return Resp(json.dumps({"directory": {"item": []}}).encode("utf-8"))
             if url.endswith("nlc8k.htm"):
                 return Resp(html_8k)
             if url.endswith("nlc10q.htm"):
@@ -320,3 +325,126 @@ def test_deterministic_extractor_is_default_protocol():
     candidates, receipts = extractor.extract(text, filing)
     assert candidates
     assert receipts == []
+
+
+def test_6k_is_supported_impact_form_and_extracts_live_filing_phrases():
+    assert is_impact_form("6-K")
+    filing = _filing("6-K", filing_date=date(2024, 5, 28))
+    candidates, receipts = parse_filing_path(FIXTURES / "sample_6k_exhibit99.html", filing)
+    types = {row.impact_type for row in receipts}
+    quotes = " ".join(row.verbatim_quote.lower() for row in receipts)
+    assert "production_cut" in types or "plant_downtime" in types or "parts_shortage" in types
+    assert "production disruption" in quotes
+    assert "drop in automobile production" in quotes
+    assert "restarting sequenced production" in quotes
+    assert "relocate production" in quotes
+    assert "key supplier" in quotes
+    assert "supplier fire" in quotes
+    assert all(row.role == "evaluation_ground_truth" for row in receipts)
+
+
+def test_event_terms_filter_extractor_and_cli(tmp_path: Path):
+    filing = _filing("6-K")
+    extractor = DeterministicInsightExtractor(event_terms=["Renesas"])
+    text = html_to_text((FIXTURES / "sample_6k_exhibit99.html").read_text(encoding="utf-8"))
+    _, receipts = extractor.extract(text, filing)
+    assert receipts
+    assert all("renesas" in row.verbatim_quote.lower() for row in receipts)
+
+    out = tmp_path / "parsed_6k.json"
+    assert (
+        main(
+            [
+                "edgar-parse",
+                str(FIXTURES / "sample_6k_exhibit99.html"),
+                "--form-type",
+                "6-K",
+                "--ticker",
+                "HMC",
+                "--cik",
+                "715153",
+                "--accession",
+                "0001193125-24-147518",
+                "--filing-date",
+                "2024-05-28",
+                "--event-terms",
+                "Renesas",
+                "--out",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    parsed = json.loads(out.read_text(encoding="utf-8"))
+    assert parsed["impact_receipts"]
+    assert all("renesas" in row["verbatim_quote"].lower() for row in parsed["impact_receipts"])
+
+
+def test_8k_exhibit_extracts_operational_receipts(tmp_path: Path):
+    cache = tmp_path / "edgar"
+    html_8k = (FIXTURES / "sample_8k_plant_fire.html").read_bytes()
+    html_ex99 = (FIXTURES / "sample_8k_exhibit99.html").read_bytes()
+    index_payload = {
+        "directory": {
+            "item": [
+                {"name": "nlc8k.htm", "type": "8-K"},
+                {"name": "exhibit99.htm", "type": "EX-99.1"},
+                {"name": "logo.jpg", "type": "GRAPHIC"},
+            ]
+        }
+    }
+
+    class ExhibitSession:
+        def get(self, url, headers=None, timeout=None):
+            class Resp:
+                status_code = 200
+
+                def __init__(self, content: bytes) -> None:
+                    self.content = content
+
+                def raise_for_status(self) -> None:
+                    return None
+
+            if url.endswith("company_tickers.json"):
+                payload = {"0": {"cik_str": 37996, "ticker": "F", "title": "FORD MOTOR CO"}}
+                return Resp(json.dumps(payload).encode("utf-8"))
+            if "submissions/CIK" in url:
+                payload = {
+                    "cik": "0000037996",
+                    "filings": {
+                        "recent": {
+                            "accessionNumber": ["0001234567-21-000001"],
+                            "filingDate": ["2021-03-15"],
+                            "reportDate": ["2021-03-12"],
+                            "form": ["8-K"],
+                            "primaryDocument": ["nlc8k.htm"],
+                        }
+                    },
+                }
+                return Resp(json.dumps(payload).encode("utf-8"))
+            if url.endswith("index.json"):
+                return Resp(json.dumps(index_payload).encode("utf-8"))
+            if url.endswith("nlc8k.htm"):
+                return Resp(html_8k)
+            if url.endswith("exhibit99.htm"):
+                return Resp(html_ex99)
+            raise AssertionError(f"unexpected url {url}")
+
+    client = EdgarClient(
+        user_agent=UA,
+        cache_root=cache,
+        session=ExhibitSession(),  # type: ignore[arg-type]
+        max_per_second=100,
+    )
+    payload = collect_insights(
+        client,
+        tickers=["F"],
+        start=date(2021, 1, 1),
+        end=date(2021, 12, 31),
+        max_filings=5,
+    )
+    assert payload["shock_candidates"]
+    quotes = " ".join(row["verbatim_quote"].lower() for row in payload["impact_receipts"])
+    assert "production disruption" in quotes
+    assert "restarting module production" in quotes
+    assert all(row["role"] == "evaluation_ground_truth" for row in payload["impact_receipts"])

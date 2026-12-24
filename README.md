@@ -8,7 +8,7 @@ The package ships ticker and shock catalogs, point-in-time graph snapshots, a Ya
 
 1. Loads 57 verified automotive listings (15 OEMs, 21 Tier-1 suppliers, 21 Tier-2+ chip / battery / materials names) and 11 market or sector benchmarks.
 2. Maps each shock's UTC timestamp onto each exchange's **Day 0**: the first session that **closes after** the event.
-3. Fits a local-currency market + sector OLS model on trading days `[-120, -10]` and reports CAR over `[0, +1]`, `[0, +5]`, and `[0, +20]`.
+3. Fits a local-currency market + sector OLS model on trading days `[-120, -10]` and reports CAR over `[0, +1]`, `[0, +5]`, and `[0, +20]`. The primary validation horizon is `[0, +5]` (`+5d`): live placebo diagnostics found no usable signal at `+1d`, while `+20d` showed pre-event drift.
 4. Builds NetworkX `MultiDiGraph` snapshots for five anchor shocks using only evidence dated **strictly before** the event.
 5. Trains hop-distance, Ridge, and `HistGradientBoostingRegressor` models with **event-grouped chronological splits**. Firms from the same shock never leak across folds.
 6. Collects primary-source SEC EDGAR evidence: 8-K/6-K filings as exogenous `t_0` shock triggers, and 10-Q/10-K/20-F filings as retrospective operational ground truth.
@@ -88,11 +88,11 @@ r_{i,t} = \alpha_i + \beta_m r_{m,t} + \beta_s r_{s,t} + \varepsilon_{i,t}
 
 For each `(firm, shock)` pair the extractor computes:
 
-- `hop_distance` to the shocked node or country
+- `hop_distance` to the shocked supply node (supply and ownership edges only; `HQ_IN` and country nodes are excluded)
 - `num_disjoint_paths`
 - `sole_source_flag`
 - `upstream_hhi`
-- `hq_country_match`
+- `hq_country_match` for headquarters-country exposure, kept separate from supply hops
 - `ownership_link_flag`
 - `materiality_score` (replaceable hook)
 - tier indicators
@@ -132,12 +132,12 @@ Yahoo Finance terms: the v8 chart endpoint is unofficial. This repository ships 
 
 ### SEC EDGAR insight collector
 
-EDGAR access requires a declared User-Agent. Set it in the environment or pass it on the CLI:
+EDGAR access requires a declared User-Agent. Set it in the environment or pass it on the CLI. SEC EDGAR's Fair Access WAF rejects `noreply.github.com` User-Agents with HTTP 403 and requires a real contact email in `SEC_EDGAR_USER_AGENT`.
 
 ```bash
 export SEC_EDGAR_USER_AGENT="auto-shock-car research contact@example.com"
 
-# Candidate shock triggers (8-K / 6-K) and operational receipts (10-Q / 10-K / 20-F)
+# Candidate shock triggers (8-K / 6-K) and operational receipts (10-Q / 10-K / 20-F / 6-K)
 auto-shock-car edgar-search --tickers F APTV --start 2018-01-01 --end 2024-12-31 \
   --out data/cache/edgar/insights.json
 
@@ -145,6 +145,7 @@ auto-shock-car edgar-search --tickers F APTV --start 2018-01-01 --end 2024-12-31
 auto-shock-car edgar-parse tests/fixtures/edgar/sample_8k_plant_fire.html \
   --form-type 8-K --ticker NLC --cik 1234567 --accession 0001234567-21-000001 \
   --filing-date 2021-03-15 --report-date 2021-03-12 \
+  --event-terms Riverton \
   --out data/cache/edgar/parsed_8k.json
 ```
 
@@ -157,9 +158,9 @@ The collector uses the official free endpoints:
 
 Requests are cached under gitignored `data/cache/edgar/`, rate-limited to at most 5 requests/second, and retried on HTTP 429/503. A blank User-Agent fails immediately.
 
-**Trigger vs ground truth.** 8-K and 6-K extracts become `EdgarShockCandidate` records: exogenous `t_0` events such as a plant fire, force majeure notice, or export-control disclosure. 10-Q, 10-K, and 20-F extracts become `OperationalImpactReceipt` records with `role="evaluation_ground_truth"`. Those receipts describe realized production cuts, downtime, shortages, or cost impacts after the fact. They are evaluation labels only and must never be joined into pre-event model features.
+**Trigger vs ground truth.** 8-K and 6-K extracts become `EdgarShockCandidate` records: exogenous `t_0` events such as a plant fire, force majeure notice, or export-control disclosure. 10-Q, 10-K, 20-F, and 6-K extracts become `OperationalImpactReceipt` records with `role="evaluation_ground_truth"`. For 8-K and 6-K filings the collector also reads Exhibit 99 press releases and earnings releases, which is where foreign private issuers such as `TM`, `HMC`, `STLA`, and `MGA` typically disclose operational impact. Those receipts describe realized production cuts, downtime, shortages, or cost impacts after the fact. They are evaluation labels only and must never be joined into pre-event model features.
 
-The default `DeterministicInsightExtractor` is keyword- and regex-based. An LLM extractor can implement the same `InsightExtractor` protocol later without changing the pipeline.
+The default `DeterministicInsightExtractor` is keyword- and regex-based, including live-filing phrases such as `production disruption`, `restarting ... production`, `drop in automobile production`, `relocate production`, `key supplier`, and `supplier fire`. Optional `--event-terms` restricts matches to sentences that mention the shock. An LLM extractor can implement the same `InsightExtractor` protocol later without changing the pipeline.
 
 ## Layout
 

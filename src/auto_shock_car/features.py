@@ -9,7 +9,12 @@ import networkx as nx
 import pandas as pd
 
 from auto_shock_car.catalog import firm_tickers, shock_map, ticker_map
-from auto_shock_car.graphs import ANCHOR_SHOCK_IDS, load_graph, undirected_supply_view
+from auto_shock_car.graphs import (
+    ANCHOR_SHOCK_IDS,
+    is_country_node,
+    load_graph,
+    undirected_supply_view,
+)
 from auto_shock_car.schemas import ShockRecord, TickerRecord
 
 MaterialityHook = Callable[[str, ShockRecord, dict], float]
@@ -39,6 +44,16 @@ def _shocked_nodes(graph: nx.MultiDiGraph, shock: ShockRecord) -> list[str]:
         if candidate and candidate not in nodes:
             nodes.append(candidate)
     return [node for node in nodes if node in graph or node in graph.nodes]
+
+
+def supply_hop_targets(graph: nx.MultiDiGraph, shock: ShockRecord) -> list[str]:
+    """Shocked supply nodes used for hop distance, excluding country nodes.
+
+    Country exposure stays in ``hq_country_match``. A firm is never treated as
+    supply-exposed merely because it shares a headquarters country with the
+    shock or with another supply-linked firm.
+    """
+    return [node for node in _shocked_nodes(graph, shock) if not is_country_node(graph, node)]
 
 
 def hop_distance(view: nx.Graph, firm: str, targets: list[str]) -> float:
@@ -187,9 +202,10 @@ def extract_pair_features(
 
     view = undirected_supply_view(graph)
     shocked = _shocked_nodes(graph, shock)
-    features["hop_distance"] = hop_distance(view, firm.ticker, shocked)
-    features["num_disjoint_paths"] = num_disjoint_paths(view, firm.ticker, shocked)
-    features["sole_source_flag"] = sole_source_flag(graph, firm.ticker, shocked)
+    supply_targets = supply_hop_targets(graph, shock)
+    features["hop_distance"] = hop_distance(view, firm.ticker, supply_targets)
+    features["num_disjoint_paths"] = num_disjoint_paths(view, firm.ticker, supply_targets)
+    features["sole_source_flag"] = sole_source_flag(graph, firm.ticker, supply_targets)
     features["upstream_hhi"] = upstream_hhi(graph, firm.ticker)
     features["hq_country_match"] = hq_country_match(graph, firm, shock)
     features["ownership_link_flag"] = ownership_link_flag(graph, firm.ticker, shocked)

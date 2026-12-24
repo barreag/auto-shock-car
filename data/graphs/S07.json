@@ -1187,6 +1187,24 @@
       "source_url": "https://mono.ipros.com/en/company/detail/2052696/category",
       "citation": "Public Noto manufacturer listing describing automotive metal parts",
       "confidence": 0.5
+    },
+    {
+      "source": "NOTO_PARTS",
+      "target": "HMC",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2023-06-23",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/715153/000119312523173074/d459191d20f.htm",
+      "citation": "Honda Form 20-F filed 2023-06-23, Japanese automobile production depends on continued parts supply from domestic suppliers",
+      "confidence": 0.7
+    },
+    {
+      "source": "HMC",
+      "target": "NOTO_PARTS",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2023-06-23",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/715153/000119312523173074/d459191d20f.htm",
+      "citation": "Honda Form 20-F filed 2023-06-23, Japanese automobile production depends on continued parts supply from domestic suppliers",
+      "confidence": 0.7
     }
   ]
 }

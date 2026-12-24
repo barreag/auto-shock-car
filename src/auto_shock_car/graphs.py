@@ -14,6 +14,7 @@ from auto_shock_car.schemas import GraphEdge, GraphSnapshot, ShockRecord
 
 ANCHOR_SHOCK_IDS = ("S03", "S05", "S09", "S10", "S07")
 EDGE_TYPES = ("SUPPLIES", "CUSTOMER_OF", "OWNED_BY", "HQ_IN")
+SUPPLY_EDGE_TYPES = ("SUPPLIES", "CUSTOMER_OF", "OWNED_BY")
 
 
 class GraphLeakageError(AssertionError):
@@ -141,13 +142,31 @@ def edges_of_type(graph: nx.MultiDiGraph, edge_type: str) -> list[tuple[str, str
     ]
 
 
+def is_country_node(graph: nx.MultiDiGraph, node: str) -> bool:
+    if node not in graph:
+        return False
+    return graph.nodes[node].get("node_type") == "country"
+
+
 def undirected_supply_view(graph: nx.MultiDiGraph) -> nx.Graph:
+    """Undirected view used for supply hop distance.
+
+    Traverses only SUPPLIES, CUSTOMER_OF, and OWNED_BY edges. HQ_IN edges and
+    country nodes are excluded so headquarters geography cannot create a
+    finite supply hop.
+    """
     view = nx.Graph()
-    view.add_nodes_from(graph.nodes(data=True))
+    for node, data in graph.nodes(data=True):
+        if data.get("node_type") == "country":
+            continue
+        view.add_node(node, **data)
     for u, v, data in graph.edges(data=True):
-        if data.get("edge_type") in EDGE_TYPES:
-            if view.has_edge(u, v):
-                view[u][v]["weight"] = min(view[u][v].get("weight", 1.0), 1.0)
-            else:
-                view.add_edge(u, v, weight=1.0, edge_type=data.get("edge_type"))
+        if data.get("edge_type") not in SUPPLY_EDGE_TYPES:
+            continue
+        if u not in view or v not in view:
+            continue
+        if view.has_edge(u, v):
+            view[u][v]["weight"] = min(view[u][v].get("weight", 1.0), 1.0)
+        else:
+            view.add_edge(u, v, weight=1.0, edge_type=data.get("edge_type"))
     return view
