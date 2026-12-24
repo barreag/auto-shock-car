@@ -172,3 +172,82 @@ class ModelEvalResult(BaseModel):
     mae: float
     rmse: float
     spearman: float | None = None
+
+
+ImpactType = Literal[
+    "production_cut",
+    "plant_downtime",
+    "parts_shortage",
+    "cost_impact",
+    "no_material_impact",
+]
+
+
+class EdgarFilingRef(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    ticker: str
+    cik: str
+    form_type: str
+    accession_number: str
+    filing_date: date
+    report_date: date | None = None
+    filing_url: str
+
+    @field_validator("cik", mode="before")
+    @classmethod
+    def _pad_cik(cls, value: object) -> object:
+        if value is None or value == "":
+            return value
+        digits = "".join(ch for ch in str(value) if ch.isdigit())
+        return digits.zfill(10) if digits else value
+
+    @field_validator("report_date", mode="before")
+    @classmethod
+    def _empty_report_date(cls, value: object) -> object:
+        if value == "" or value is None:
+            return None
+        return value
+
+
+class QuantitativeHints(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lost_units: list[str] = Field(default_factory=list)
+    downtime: list[str] = Field(default_factory=list)
+    dollar_impact: list[str] = Field(default_factory=list)
+
+
+class EdgarShockCandidate(BaseModel):
+    """Exogenous t0 trigger extracted from an 8-K or 6-K."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    filing: EdgarFilingRef
+    matched_keywords: list[str]
+    failure_mode: FailureMode
+    candidate_event_date: date
+    verbatim_quote: str
+    source_section: str
+
+
+class OperationalImpactReceipt(BaseModel):
+    """Retrospective operational outcome from a 10-Q, 10-K, or 20-F.
+
+    The fixed ``evaluation_ground_truth`` role keeps realized production,
+    downtime, and cost outcomes out of pre-event model features.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    filing: EdgarFilingRef
+    impact_type: ImpactType
+    verbatim_quote: str
+    quantitative_hints: QuantitativeHints = Field(default_factory=QuantitativeHints)
+    role: Literal["evaluation_ground_truth"] = "evaluation_ground_truth"
+
+    @model_validator(mode="after")
+    def _ground_truth_only(self) -> OperationalImpactReceipt:
+        if self.role != "evaluation_ground_truth":
+            raise ValueError("OperationalImpactReceipt.role must be evaluation_ground_truth")
+        return self

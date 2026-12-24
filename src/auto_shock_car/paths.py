@@ -34,3 +34,9 @@ def cache_dir(data_dir: Path | None = None) -> Path:
 def graphs_dir(data_dir: Path | None = None) -> Path:
     root = data_dir or find_data_dir()
     return root / "graphs"
+
+
+def edgar_cache_dir(data_dir: Path | None = None) -> Path:
+    path = cache_dir(data_dir) / "edgar"
+    path.mkdir(parents=True, exist_ok=True)
+    return path

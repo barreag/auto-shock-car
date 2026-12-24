@@ -34,6 +34,7 @@ htmlcov/
 # Raw Yahoo Finance prices and local market-data caches (never commit)
 data/cache/
 data/**/cache/
+data/cache/edgar/
 *.parquet
 *.pq
 *.feather

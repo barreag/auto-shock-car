@@ -11,6 +11,7 @@ The package ships ticker and shock catalogs, point-in-time graph snapshots, a Ya
 3. Fits a local-currency market + sector OLS model on trading days `[-120, -10]` and reports CAR over `[0, +1]`, `[0, +5]`, and `[0, +20]`.
 4. Builds NetworkX `MultiDiGraph` snapshots for five anchor shocks using only evidence dated **strictly before** the event.
 5. Trains hop-distance, Ridge, and `HistGradientBoostingRegressor` models with **event-grouped chronological splits**. Firms from the same shock never leak across folds.
+6. Collects primary-source SEC EDGAR evidence: 8-K/6-K filings as exogenous `t_0` shock triggers, and 10-Q/10-K/20-F filings as retrospective operational ground truth.
 
 ## Catalogs
 
@@ -129,6 +130,37 @@ auto-shock-car build-panel --offline --fixture-dir path/to/fixtures --shocks S03
 
 Yahoo Finance terms: the v8 chart endpoint is unofficial. This repository ships tickers, shock metadata, graph snapshots, and loader code only. Do not redistribute raw price files.
 
+### SEC EDGAR insight collector
+
+EDGAR access requires a declared User-Agent. Set it in the environment or pass it on the CLI:
+
+```bash
+export SEC_EDGAR_USER_AGENT="auto-shock-car research contact@example.com"
+
+# Candidate shock triggers (8-K / 6-K) and operational receipts (10-Q / 10-K / 20-F)
+auto-shock-car edgar-search --tickers F APTV --start 2018-01-01 --end 2024-12-31 \
+  --out data/cache/edgar/insights.json
+
+# Parse a local or cached filing without hitting the network
+auto-shock-car edgar-parse tests/fixtures/edgar/sample_8k_plant_fire.html \
+  --form-type 8-K --ticker NLC --cik 1234567 --accession 0001234567-21-000001 \
+  --filing-date 2021-03-15 --report-date 2021-03-12 \
+  --out data/cache/edgar/parsed_8k.json
+```
+
+The collector uses the official free endpoints:
+
+- `https://www.sec.gov/files/company_tickers.json`
+- `https://data.sec.gov/submissions/CIK##########.json`
+- `https://efts.sec.gov/LATEST/search-index`
+- `https://www.sec.gov/Archives/edgar/data/...`
+
+Requests are cached under gitignored `data/cache/edgar/`, rate-limited to at most 5 requests/second, and retried on HTTP 429/503. A blank User-Agent fails immediately.
+
+**Trigger vs ground truth.** 8-K and 6-K extracts become `EdgarShockCandidate` records: exogenous `t_0` events such as a plant fire, force majeure notice, or export-control disclosure. 10-Q, 10-K, and 20-F extracts become `OperationalImpactReceipt` records with `role="evaluation_ground_truth"`. Those receipts describe realized production cuts, downtime, shortages, or cost impacts after the fact. They are evaluation labels only and must never be joined into pre-event model features.
+
+The default `DeterministicInsightExtractor` is keyword- and regex-based. An LLM extractor can implement the same `InsightExtractor` protocol later without changing the pipeline.
+
 ## Layout
 
 ```
@@ -141,7 +173,8 @@ src/auto_shock_car/
   graphs.py     point-in-time MultiDiGraph snapshots
   features.py   graph-structural features
   model.py      event-grouped baselines
-  cli.py        fetch-prices / build-panel / train-baseline
+  edgar.py      SEC EDGAR client, HTML cleaner, insight extractor
+  cli.py        fetch-prices / build-panel / train-baseline / edgar-search / edgar-parse
 data/
   tickers.csv
   shocks.csv
