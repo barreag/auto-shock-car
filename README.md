@@ -1,2 +1,154 @@
 # auto-shock-car
-OEM-agnostic automotive supply-chain shock to Cumulative Abnormal Return (CAR) predictive benchmark
+
+OEM-agnostic, open-source (MIT) Python benchmark that links **public automotive supply-chain shocks** to daily **cumulative abnormal returns (CAR)**.
+
+The package ships ticker and shock catalogs, point-in-time graph snapshots, a Yahoo Finance loader, an exchange-aware event-study engine, graph features, and event-grouped Ridge / histogram-gradient-boosting baselines. Raw downloaded prices are never committed.
+
+## What this MVP does
+
+1. Loads 57 verified automotive listings (15 OEMs, 21 Tier-1 suppliers, 21 Tier-2+ chip / battery / materials names) and 11 market or sector benchmarks.
+2. Maps each shock's UTC timestamp onto each exchange's **Day 0**: the first session that **closes after** the event.
+3. Fits a local-currency market + sector OLS model on trading days `[-120, -10]` and reports CAR over `[0, +1]`, `[0, +5]`, and `[0, +20]`.
+4. Builds NetworkX `MultiDiGraph` snapshots for five anchor shocks using only evidence dated **strictly before** the event.
+5. Trains hop-distance, Ridge, and `HistGradientBoostingRegressor` models with **event-grouped chronological splits**. Firms from the same shock never leak across folds.
+
+## Catalogs
+
+| File | Contents |
+|---|---|
+| `data/tickers.csv` | 57 firms + 11 benchmarks with `group`, `exchange`, `currency`, `calendar`, `market_benchmark`, `sector_benchmark`, `post_spac_start_date` |
+| `data/shocks.csv` | 17 public shocks, 2011–2025, with UTC timestamps, failure mode, shocked node/country, `train`/`val`/`test`, overlap flags, and citations |
+| `data/graphs/*.json` | Point-in-time snapshots for S03, S05, S09, S10, S07 |
+
+Ticker continuity fixes baked into the catalog:
+
+- `DCH` (Dauch Corporation) replaces the empty `AXL` series.
+- Schaeffler is `SHA0.DE`.
+- Forvia is `FRVIA.PA` and carries the predecessor history.
+- `LCID` rows before **2021-07-26** and `MP` rows before **2020-11-17** are SPAC-shell prices and are dropped before estimation.
+
+### Shock splits
+
+| Split | Shocks | Years |
+|---|---|---|
+| Train | S01, S02, S03, S04, S05, S06, S08, S09, S14, S15 | 2011–2022 |
+| Validation | S10, S11, S16 | 2023 |
+| Test | S07, S12, S13, S17 | 2024–2025 |
+
+Overlapping `[0, +20]` windows are flagged on S05/S08 and S06/S15.
+
+Anchor graphs (public evidence only):
+
+| ID | Date | Shock |
+|---|---|---|
+| S03 | 2018-05-02 | Meridian Magnesium Eaton Rapids plant fire |
+| S05 | 2021-03-19 | Renesas Naka fab fire |
+| S09 | 2022-02-24 | Ukraine wiring-harness disruption |
+| S10 | 2023-10-20 | China graphite export-control announcement |
+| S07 | 2024-01-01 | Noto Peninsula earthquake |
+
+S10 is the catalog id for the 20 October 2023 graphite announcement.
+
+## Methodology
+
+### Day 0
+
+Day 0 for a listing is the first session on that exchange whose local cash close is **after** the shock UTC timestamp. Holiday-delayed rows are flagged. Worked examples:
+
+- Noto, 2024-01-01: US/EU Day 0 is 2024-01-02; Tokyo Day 0 is **2024-01-04**.
+- Texas freeze, 2021-02-15: US Day 0 is **2021-02-16** (Presidents Day); China Day 0 is **2021-02-18** (New Year).
+- ILA port strike, 2024-10-01: Korea Day 0 is **2024-10-02**; China Day 0 is **2024-10-08** (Golden Week).
+- Reciprocal tariffs, 2025-04-02 after the US close: Day 0 is **2025-04-03** on every catalog exchange.
+
+ADRs such as `TM` and `HMC` follow the US calendar.
+
+### CAR
+
+Daily log returns come from adjusted close and stay in local currency.
+
+\[
+r_{i,t} = \alpha_i + \beta_m r_{m,t} + \beta_s r_{s,t} + \varepsilon_{i,t}
+\]
+
+- Market factor `m` is the local index (`^GSPC`, `^N225`, `^GDAXI`, `^FCHI`, `^KS11`, `000001.SS`).
+- Sector factor `s` is `CARZ` for most auto names, `SOXX` for chip names, and `LIT` for battery / lithium names.
+- `CARZ` starts on 2011-05-10, so the 2011 shocks fall back to `XLI`.
+- A firm-event row is kept only when the estimation window is complete and does not overlap a SPAC shell.
+
+### Anti-leakage guarantees
+
+- Every graph edge carries `evidence_date`, `source_url`, a public citation, and `confidence`.
+- Loaders enforce `assert edge.evidence_date < shock.event_date`. Same-day or later evidence is rejected.
+- Snapshots do not use post-event supplier lists, post-event 10-Ks, or realized CARs.
+- Model evaluation is chronological and **grouped by shock**. Random row splits are rejected if a shock id appears in more than one fold.
+- The default `materiality_score` hook uses only point-in-time graph features. A custom scorer may be injected, but it must not read post-event text or prices.
+
+### Features and baselines
+
+For each `(firm, shock)` pair the extractor computes:
+
+- `hop_distance` to the shocked node or country
+- `num_disjoint_paths`
+- `sole_source_flag`
+- `upstream_hhi`
+- `hq_country_match`
+- `ownership_link_flag`
+- `materiality_score` (replaceable hook)
+- tier indicators
+
+Baselines:
+
+1. Hop-distance-only Ridge
+2. Ridge on the full graph feature set
+3. scikit-learn `HistGradientBoostingRegressor` on the same features
+
+Reported metrics: MAE, RMSE, and Spearman rank correlation, both pooled and **per event**.
+
+## Quickstart
+
+```bash
+python -m pip install -e ".[dev]"
+
+# Offline unit tests use synthetic fixtures and never call Yahoo Finance.
+pytest
+
+# Live download (writes Parquet/CSV under data/cache/, gitignored):
+auto-shock-car fetch-prices
+
+# Build the firm-event panel and train baselines:
+auto-shock-car build-panel --out data/cache/panel.csv
+auto-shock-car train-baseline --panel data/cache/panel.csv --out data/cache/baseline_metrics.csv
+```
+
+Offline / fixture mode:
+
+```bash
+auto-shock-car fetch-prices --offline --fixture-dir tests/fixtures/prices
+auto-shock-car build-panel --offline --fixture-dir path/to/fixtures --shocks S03 S05 S10 S07
+```
+
+Yahoo Finance terms: the v8 chart endpoint is unofficial. This repository ships tickers, shock metadata, graph snapshots, and loader code only. Do not redistribute raw price files.
+
+## Layout
+
+```
+src/auto_shock_car/
+  schemas.py    pydantic v2 records
+  catalog.py    ticker and shock loaders
+  prices.py     Yahoo v8 loader, cache, SPAC filter, offline fixtures
+  calendar.py   exchange Day-0 alignment
+  car.py        market + sector CAR engine
+  graphs.py     point-in-time MultiDiGraph snapshots
+  features.py   graph-structural features
+  model.py      event-grouped baselines
+  cli.py        fetch-prices / build-panel / train-baseline
+data/
+  tickers.csv
+  shocks.csv
+  graphs/
+tests/
+```
+
+## License
+
+MIT. See `LICENSE`.
