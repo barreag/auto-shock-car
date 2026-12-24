@@ -1,0 +1,1192 @@
+{
+  "shock_id": "S07",
+  "event_date": "2024-01-01",
+  "shocked_nodes": [
+    "JP",
+    "NOTO_PARTS"
+  ],
+  "nodes": [
+    {
+      "node_id": "TM",
+      "node_type": "firm",
+      "name": "Toyota Motor Corporation",
+      "ticker": "TM",
+      "country": "JP"
+    },
+    {
+      "node_id": "F",
+      "node_type": "firm",
+      "name": "Ford Motor Company",
+      "ticker": "F",
+      "country": "US"
+    },
+    {
+      "node_id": "STLA",
+      "node_type": "firm",
+      "name": "Stellantis N.V.",
+      "ticker": "STLA",
+      "country": "NL"
+    },
+    {
+      "node_id": "HMC",
+      "node_type": "firm",
+      "name": "Honda Motor Co., Ltd.",
+      "ticker": "HMC",
+      "country": "JP"
+    },
+    {
+      "node_id": "TSLA",
+      "node_type": "firm",
+      "name": "Tesla, Inc.",
+      "ticker": "TSLA",
+      "country": "US"
+    },
+    {
+      "node_id": "VOW3.DE",
+      "node_type": "firm",
+      "name": "Volkswagen AG",
+      "ticker": "VOW3.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "MBG.DE",
+      "node_type": "firm",
+      "name": "Mercedes-Benz Group AG",
+      "ticker": "MBG.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "BMW.DE",
+      "node_type": "firm",
+      "name": "Bayerische Motoren Werke AG",
+      "ticker": "BMW.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "005380.KS",
+      "node_type": "firm",
+      "name": "Hyundai Motor Company",
+      "ticker": "005380.KS",
+      "country": "KR"
+    },
+    {
+      "node_id": "000270.KS",
+      "node_type": "firm",
+      "name": "Kia Corporation",
+      "ticker": "000270.KS",
+      "country": "KR"
+    },
+    {
+      "node_id": "7201.T",
+      "node_type": "firm",
+      "name": "Nissan Motor Co., Ltd.",
+      "ticker": "7201.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "7269.T",
+      "node_type": "firm",
+      "name": "Suzuki Motor Corporation",
+      "ticker": "7269.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "7270.T",
+      "node_type": "firm",
+      "name": "Subaru Corporation",
+      "ticker": "7270.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "RIVN",
+      "node_type": "firm",
+      "name": "Rivian Automotive, Inc.",
+      "ticker": "RIVN",
+      "country": "US"
+    },
+    {
+      "node_id": "LCID",
+      "node_type": "firm",
+      "name": "Lucid Group, Inc.",
+      "ticker": "LCID",
+      "country": "US"
+    },
+    {
+      "node_id": "APTV",
+      "node_type": "firm",
+      "name": "Aptiv PLC",
+      "ticker": "APTV",
+      "country": "IE"
+    },
+    {
+      "node_id": "MGA",
+      "node_type": "firm",
+      "name": "Magna International Inc.",
+      "ticker": "MGA",
+      "country": "CA"
+    },
+    {
+      "node_id": "LEA",
+      "node_type": "firm",
+      "name": "Lear Corporation",
+      "ticker": "LEA",
+      "country": "US"
+    },
+    {
+      "node_id": "BWA",
+      "node_type": "firm",
+      "name": "BorgWarner Inc.",
+      "ticker": "BWA",
+      "country": "US"
+    },
+    {
+      "node_id": "ALV",
+      "node_type": "firm",
+      "name": "Autoliv, Inc.",
+      "ticker": "ALV",
+      "country": "SE"
+    },
+    {
+      "node_id": "DCH",
+      "node_type": "firm",
+      "name": "Dauch Corporation",
+      "ticker": "DCH",
+      "country": "US"
+    },
+    {
+      "node_id": "GNTX",
+      "node_type": "firm",
+      "name": "Gentex Corporation",
+      "ticker": "GNTX",
+      "country": "US"
+    },
+    {
+      "node_id": "VC",
+      "node_type": "firm",
+      "name": "Visteon Corporation",
+      "ticker": "VC",
+      "country": "US"
+    },
+    {
+      "node_id": "ADNT",
+      "node_type": "firm",
+      "name": "Adient plc",
+      "ticker": "ADNT",
+      "country": "IE"
+    },
+    {
+      "node_id": "DAN",
+      "node_type": "firm",
+      "name": "Dana Incorporated",
+      "ticker": "DAN",
+      "country": "US"
+    },
+    {
+      "node_id": "MOD",
+      "node_type": "firm",
+      "name": "Modexus Solutions, Inc.",
+      "ticker": "MOD",
+      "country": "US"
+    },
+    {
+      "node_id": "GT",
+      "node_type": "firm",
+      "name": "The Goodyear Tire & Rubber Company",
+      "ticker": "GT",
+      "country": "US"
+    },
+    {
+      "node_id": "CON.DE",
+      "node_type": "firm",
+      "name": "Continental AG",
+      "ticker": "CON.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "FR.PA",
+      "node_type": "firm",
+      "name": "Valeo SE",
+      "ticker": "FR.PA",
+      "country": "FR"
+    },
+    {
+      "node_id": "FRVIA.PA",
+      "node_type": "firm",
+      "name": "Forvia SE",
+      "ticker": "FRVIA.PA",
+      "country": "FR"
+    },
+    {
+      "node_id": "6902.T",
+      "node_type": "firm",
+      "name": "DENSO Corporation",
+      "ticker": "6902.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "7259.T",
+      "node_type": "firm",
+      "name": "Aisin Corporation",
+      "ticker": "7259.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "ML.PA",
+      "node_type": "firm",
+      "name": "Michelin",
+      "ticker": "ML.PA",
+      "country": "FR"
+    },
+    {
+      "node_id": "PHIN",
+      "node_type": "firm",
+      "name": "PHINIA Inc.",
+      "ticker": "PHIN",
+      "country": "US"
+    },
+    {
+      "node_id": "SMP",
+      "node_type": "firm",
+      "name": "Standard Motor Products, Inc.",
+      "ticker": "SMP",
+      "country": "US"
+    },
+    {
+      "node_id": "SHA0.DE",
+      "node_type": "firm",
+      "name": "Schaeffler AG",
+      "ticker": "SHA0.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "6723.T",
+      "node_type": "firm",
+      "name": "Renesas Electronics Corporation",
+      "ticker": "6723.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "NXPI",
+      "node_type": "firm",
+      "name": "NXP Semiconductors N.V.",
+      "ticker": "NXPI",
+      "country": "NL"
+    },
+    {
+      "node_id": "IFX.DE",
+      "node_type": "firm",
+      "name": "Infineon Technologies AG",
+      "ticker": "IFX.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "STM",
+      "node_type": "firm",
+      "name": "STMicroelectronics N.V.",
+      "ticker": "STM",
+      "country": "CH"
+    },
+    {
+      "node_id": "ON",
+      "node_type": "firm",
+      "name": "ON Semiconductor",
+      "ticker": "ON",
+      "country": "US"
+    },
+    {
+      "node_id": "TXN",
+      "node_type": "firm",
+      "name": "Texas Instruments",
+      "ticker": "TXN",
+      "country": "US"
+    },
+    {
+      "node_id": "MCHP",
+      "node_type": "firm",
+      "name": "Microchip Technology",
+      "ticker": "MCHP",
+      "country": "US"
+    },
+    {
+      "node_id": "ADI",
+      "node_type": "firm",
+      "name": "Analog Devices",
+      "ticker": "ADI",
+      "country": "US"
+    },
+    {
+      "node_id": "TSM",
+      "node_type": "firm",
+      "name": "Taiwan Semiconductor Manufacturing",
+      "ticker": "TSM",
+      "country": "TW"
+    },
+    {
+      "node_id": "TEL",
+      "node_type": "firm",
+      "name": "TE Connectivity plc",
+      "ticker": "TEL",
+      "country": "IE"
+    },
+    {
+      "node_id": "APH",
+      "node_type": "firm",
+      "name": "Amphenol Corporation",
+      "ticker": "APH",
+      "country": "US"
+    },
+    {
+      "node_id": "300750.SZ",
+      "node_type": "firm",
+      "name": "Contemporary Amperex Technology",
+      "ticker": "300750.SZ",
+      "country": "CN"
+    },
+    {
+      "node_id": "373220.KS",
+      "node_type": "firm",
+      "name": "LG Energy Solution, Ltd.",
+      "ticker": "373220.KS",
+      "country": "KR"
+    },
+    {
+      "node_id": "006400.KS",
+      "node_type": "firm",
+      "name": "Samsung SDI Co., Ltd.",
+      "ticker": "006400.KS",
+      "country": "KR"
+    },
+    {
+      "node_id": "6752.T",
+      "node_type": "firm",
+      "name": "Panasonic Holdings Corporation",
+      "ticker": "6752.T",
+      "country": "JP"
+    },
+    {
+      "node_id": "ALB",
+      "node_type": "firm",
+      "name": "Albemarle Corporation",
+      "ticker": "ALB",
+      "country": "US"
+    },
+    {
+      "node_id": "SQM",
+      "node_type": "firm",
+      "name": "Sociedad Quimica y Minera de Chile",
+      "ticker": "SQM",
+      "country": "CL"
+    },
+    {
+      "node_id": "MP",
+      "node_type": "firm",
+      "name": "MP Materials Corp.",
+      "ticker": "MP",
+      "country": "US"
+    },
+    {
+      "node_id": "BAS.DE",
+      "node_type": "firm",
+      "name": "BASF SE",
+      "ticker": "BAS.DE",
+      "country": "DE"
+    },
+    {
+      "node_id": "LYB",
+      "node_type": "firm",
+      "name": "LyondellBasell Industries N.V.",
+      "ticker": "LYB",
+      "country": "NL"
+    },
+    {
+      "node_id": "DD",
+      "node_type": "firm",
+      "name": "DuPont de Nemours, Inc.",
+      "ticker": "DD",
+      "country": "US"
+    },
+    {
+      "node_id": "CA",
+      "node_type": "country",
+      "name": "CA",
+      "ticker": null,
+      "country": "CA"
+    },
+    {
+      "node_id": "CH",
+      "node_type": "country",
+      "name": "CH",
+      "ticker": null,
+      "country": "CH"
+    },
+    {
+      "node_id": "CL",
+      "node_type": "country",
+      "name": "CL",
+      "ticker": null,
+      "country": "CL"
+    },
+    {
+      "node_id": "CN",
+      "node_type": "country",
+      "name": "CN",
+      "ticker": null,
+      "country": "CN"
+    },
+    {
+      "node_id": "DE",
+      "node_type": "country",
+      "name": "DE",
+      "ticker": null,
+      "country": "DE"
+    },
+    {
+      "node_id": "EG",
+      "node_type": "country",
+      "name": "EG",
+      "ticker": null,
+      "country": "EG"
+    },
+    {
+      "node_id": "FR",
+      "node_type": "country",
+      "name": "FR",
+      "ticker": null,
+      "country": "FR"
+    },
+    {
+      "node_id": "IE",
+      "node_type": "country",
+      "name": "IE",
+      "ticker": null,
+      "country": "IE"
+    },
+    {
+      "node_id": "JP",
+      "node_type": "country",
+      "name": "JP",
+      "ticker": null,
+      "country": "JP"
+    },
+    {
+      "node_id": "KR",
+      "node_type": "country",
+      "name": "KR",
+      "ticker": null,
+      "country": "KR"
+    },
+    {
+      "node_id": "MY",
+      "node_type": "country",
+      "name": "MY",
+      "ticker": null,
+      "country": "MY"
+    },
+    {
+      "node_id": "NL",
+      "node_type": "country",
+      "name": "NL",
+      "ticker": null,
+      "country": "NL"
+    },
+    {
+      "node_id": "SE",
+      "node_type": "country",
+      "name": "SE",
+      "ticker": null,
+      "country": "SE"
+    },
+    {
+      "node_id": "TH",
+      "node_type": "country",
+      "name": "TH",
+      "ticker": null,
+      "country": "TH"
+    },
+    {
+      "node_id": "TW",
+      "node_type": "country",
+      "name": "TW",
+      "ticker": null,
+      "country": "TW"
+    },
+    {
+      "node_id": "UA",
+      "node_type": "country",
+      "name": "UA",
+      "ticker": null,
+      "country": "UA"
+    },
+    {
+      "node_id": "US",
+      "node_type": "country",
+      "name": "US",
+      "ticker": null,
+      "country": "US"
+    },
+    {
+      "node_id": "YE",
+      "node_type": "country",
+      "name": "YE",
+      "ticker": null,
+      "country": "YE"
+    },
+    {
+      "node_id": "NOTO_PARTS",
+      "node_type": "private_firm",
+      "name": "Noto / Hokuriku auto-parts cluster",
+      "ticker": null,
+      "country": "JP"
+    }
+  ],
+  "edges": [
+    {
+      "source": "TM",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/TM",
+      "citation": "Toyota Motor Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "F",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/F",
+      "citation": "Ford Motor Company headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "STLA",
+      "target": "NL",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-06-09",
+      "source_url": "https://finance.yahoo.com/quote/STLA",
+      "citation": "Stellantis N.V. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "HMC",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/HMC",
+      "citation": "Honda Motor Co., Ltd. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "TSLA",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-06-29",
+      "source_url": "https://finance.yahoo.com/quote/TSLA",
+      "citation": "Tesla, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "VOW3.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/VOW3.DE",
+      "citation": "Volkswagen AG headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "MBG.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/MBG.DE",
+      "citation": "Mercedes-Benz Group AG headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "BMW.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/BMW.DE",
+      "citation": "Bayerische Motoren Werke AG headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "005380.KS",
+      "target": "KR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/005380.KS",
+      "citation": "Hyundai Motor Company headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "000270.KS",
+      "target": "KR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/000270.KS",
+      "citation": "Kia Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "7201.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/7201.T",
+      "citation": "Nissan Motor Co., Ltd. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "7269.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/7269.T",
+      "citation": "Suzuki Motor Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "7270.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/7270.T",
+      "citation": "Subaru Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "RIVN",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2021-11-10",
+      "source_url": "https://finance.yahoo.com/quote/RIVN",
+      "citation": "Rivian Automotive, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "LCID",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2020-09-18",
+      "source_url": "https://finance.yahoo.com/quote/LCID",
+      "citation": "Lucid Group, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "APTV",
+      "target": "IE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2011-11-17",
+      "source_url": "https://finance.yahoo.com/quote/APTV",
+      "citation": "Aptiv PLC headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "MGA",
+      "target": "CA",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/MGA",
+      "citation": "Magna International Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "LEA",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/LEA",
+      "citation": "Lear Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "BWA",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/BWA",
+      "citation": "BorgWarner Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "ALV",
+      "target": "SE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/ALV",
+      "citation": "Autoliv, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "DCH",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/DCH",
+      "citation": "Dauch Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "GNTX",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/GNTX",
+      "citation": "Gentex Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "VC",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-10-05",
+      "source_url": "https://finance.yahoo.com/quote/VC",
+      "citation": "Visteon Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "ADNT",
+      "target": "IE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2016-10-17",
+      "source_url": "https://finance.yahoo.com/quote/ADNT",
+      "citation": "Adient plc headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "DAN",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/DAN",
+      "citation": "Dana Incorporated headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "MOD",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/MOD",
+      "citation": "Modexus Solutions, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "GT",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/GT",
+      "citation": "The Goodyear Tire & Rubber Company headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "CON.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/CON.DE",
+      "citation": "Continental AG headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "FR.PA",
+      "target": "FR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/FR.PA",
+      "citation": "Valeo SE headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "FRVIA.PA",
+      "target": "FR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/FRVIA.PA",
+      "citation": "Forvia SE headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "6902.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/6902.T",
+      "citation": "DENSO Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "7259.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/7259.T",
+      "citation": "Aisin Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "ML.PA",
+      "target": "FR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/ML.PA",
+      "citation": "Michelin headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "PHIN",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2023-06-28",
+      "source_url": "https://finance.yahoo.com/quote/PHIN",
+      "citation": "PHINIA Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "SMP",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/SMP",
+      "citation": "Standard Motor Products, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "SHA0.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2015-10-09",
+      "source_url": "https://finance.yahoo.com/quote/SHA0.DE",
+      "citation": "Schaeffler AG headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "6723.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/6723.T",
+      "citation": "Renesas Electronics Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "NXPI",
+      "target": "NL",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-08-06",
+      "source_url": "https://finance.yahoo.com/quote/NXPI",
+      "citation": "NXP Semiconductors N.V. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "IFX.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/IFX.DE",
+      "citation": "Infineon Technologies AG headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "STM",
+      "target": "CH",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/STM",
+      "citation": "STMicroelectronics N.V. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "ON",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/ON",
+      "citation": "ON Semiconductor headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "TXN",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/TXN",
+      "citation": "Texas Instruments headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "MCHP",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/MCHP",
+      "citation": "Microchip Technology headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "ADI",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/ADI",
+      "citation": "Analog Devices headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "TSM",
+      "target": "TW",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/TSM",
+      "citation": "Taiwan Semiconductor Manufacturing headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "TEL",
+      "target": "IE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/TEL",
+      "citation": "TE Connectivity plc headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "APH",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/APH",
+      "citation": "Amphenol Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "300750.SZ",
+      "target": "CN",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2018-06-11",
+      "source_url": "https://finance.yahoo.com/quote/300750.SZ",
+      "citation": "Contemporary Amperex Technology headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "373220.KS",
+      "target": "KR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2022-01-27",
+      "source_url": "https://finance.yahoo.com/quote/373220.KS",
+      "citation": "LG Energy Solution, Ltd. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "006400.KS",
+      "target": "KR",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/006400.KS",
+      "citation": "Samsung SDI Co., Ltd. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "6752.T",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/6752.T",
+      "citation": "Panasonic Holdings Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "ALB",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/ALB",
+      "citation": "Albemarle Corporation headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "SQM",
+      "target": "CL",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/SQM",
+      "citation": "Sociedad Quimica y Minera de Chile headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "MP",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2020-06-22",
+      "source_url": "https://finance.yahoo.com/quote/MP",
+      "citation": "MP Materials Corp. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "BAS.DE",
+      "target": "DE",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/BAS.DE",
+      "citation": "BASF SE headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "LYB",
+      "target": "NL",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-04-28",
+      "source_url": "https://finance.yahoo.com/quote/LYB",
+      "citation": "LyondellBasell Industries N.V. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "DD",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-01-04",
+      "source_url": "https://finance.yahoo.com/quote/DD",
+      "citation": "DuPont de Nemours, Inc. headquarters country from the public issuer listing",
+      "confidence": 0.75
+    },
+    {
+      "source": "NOTO_PARTS",
+      "target": "JP",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2020-08-03",
+      "source_url": "https://mono.ipros.com/en/company/detail/2052696/category",
+      "citation": "IPROS company listing, 2020-08-03, metal-processing manufacturer based on the Noto Peninsula",
+      "confidence": 0.7
+    },
+    {
+      "source": "NOTO_PARTS",
+      "target": "7201.T",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2019-03-20",
+      "source_url": "https://finance.yahoo.com/news/japan-sea-coast-small-firm-shows-scars-chinas-231316667--sector.html",
+      "citation": "Yahoo Finance / Reuters, 2019-03-14, Japan Sea coast parts makers supplying auto clients",
+      "confidence": 0.55
+    },
+    {
+      "source": "7201.T",
+      "target": "NOTO_PARTS",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2019-03-20",
+      "source_url": "https://finance.yahoo.com/news/japan-sea-coast-small-firm-shows-scars-chinas-231316667--sector.html",
+      "citation": "Yahoo Finance / Reuters, 2019-03-14, Japan Sea coast parts makers supplying auto clients",
+      "confidence": 0.55
+    },
+    {
+      "source": "6902.T",
+      "target": "TM",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2022-06-10",
+      "source_url": "https://japantimes.co.jp/news/2022/06/10/business/corporate-business/denso-weighing-chip-spinoff",
+      "citation": "Japan Times, 2022-06-10, DENSO as a key Toyota supplier",
+      "confidence": 0.9
+    },
+    {
+      "source": "TM",
+      "target": "6902.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2022-06-10",
+      "source_url": "https://japantimes.co.jp/news/2022/06/10/business/corporate-business/denso-weighing-chip-spinoff",
+      "citation": "Japan Times, 2022-06-10, DENSO as a key Toyota supplier",
+      "confidence": 0.9
+    },
+    {
+      "source": "7259.T",
+      "target": "TM",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2023-10-31",
+      "source_url": "https://www.aisin.com/en/sustainability/report/pdf/aisin_ar2023_en_a3.pdf",
+      "citation": "Aisin Integrated Report 2023, published 2023-10-31, Toyota group supply relationship",
+      "confidence": 0.85
+    },
+    {
+      "source": "TM",
+      "target": "7259.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2023-10-31",
+      "source_url": "https://www.aisin.com/en/sustainability/report/pdf/aisin_ar2023_en_a3.pdf",
+      "citation": "Aisin Integrated Report 2023, published 2023-10-31, Toyota group supply relationship",
+      "confidence": 0.85
+    },
+    {
+      "source": "6723.T",
+      "target": "6902.T",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2017-10-31",
+      "source_url": "https://www.businesswire.com/news/home/20171031005592/en/Renesas-Toyota-Denso-Bring-Autonomous-Driving-Vehicles-Market",
+      "citation": "Business Wire, 2017-10-31, Renesas and DENSO automotive electronics",
+      "confidence": 0.8
+    },
+    {
+      "source": "6902.T",
+      "target": "6723.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2017-10-31",
+      "source_url": "https://www.businesswire.com/news/home/20171031005592/en/Renesas-Toyota-Denso-Bring-Autonomous-Driving-Vehicles-Market",
+      "citation": "Business Wire, 2017-10-31, Renesas and DENSO automotive electronics",
+      "confidence": 0.8
+    },
+    {
+      "source": "6902.T",
+      "target": "7201.T",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2022-06-10",
+      "source_url": "https://japantimes.co.jp/news/2022/06/10/business/corporate-business/denso-weighing-chip-spinoff",
+      "citation": "Japan Times, 2022-06-10, DENSO as a major Japanese Tier-1",
+      "confidence": 0.6
+    },
+    {
+      "source": "7201.T",
+      "target": "6902.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2022-06-10",
+      "source_url": "https://japantimes.co.jp/news/2022/06/10/business/corporate-business/denso-weighing-chip-spinoff",
+      "citation": "Japan Times, 2022-06-10, DENSO as a major Japanese Tier-1",
+      "confidence": 0.6
+    },
+    {
+      "source": "6902.T",
+      "target": "TM",
+      "edge_type": "OWNED_BY",
+      "evidence_date": "2023-11-29",
+      "source_url": "https://finance.yahoo.com/news/denso-toyota-group-sell-denso-072146172.html",
+      "citation": "Yahoo Finance, 2023-11-29, Toyota group stake in DENSO",
+      "confidence": 0.8
+    },
+    {
+      "source": "7259.T",
+      "target": "TM",
+      "edge_type": "OWNED_BY",
+      "evidence_date": "2023-11-29",
+      "source_url": "https://finance.yahoo.com/news/denso-toyota-group-sell-denso-072146172.html",
+      "citation": "Yahoo Finance, 2023-11-29, Aisin as a Toyota group company",
+      "confidence": 0.75
+    },
+    {
+      "source": "NOTO_PARTS",
+      "target": "6902.T",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2020-08-03",
+      "source_url": "https://mono.ipros.com/en/company/detail/2052696/category",
+      "citation": "Public Noto manufacturer listing describing automotive metal parts",
+      "confidence": 0.5
+    },
+    {
+      "source": "6902.T",
+      "target": "NOTO_PARTS",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2020-08-03",
+      "source_url": "https://mono.ipros.com/en/company/detail/2052696/category",
+      "citation": "Public Noto manufacturer listing describing automotive metal parts",
+      "confidence": 0.5
+    }
+  ]
+}
