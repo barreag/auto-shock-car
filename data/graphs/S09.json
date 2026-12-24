@@ -1221,6 +1221,42 @@
       "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000842162",
       "citation": "Lear public filings, seating and electrical systems supplied to US OEMs",
       "confidence": 0.55
+    },
+    {
+      "source": "UA_HARNESS",
+      "target": "MGA",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2021-08-01",
+      "source_url": "https://ukraineinvest.gov.ua/wp-content/uploads/2021/08/FDI-Strategy-Section-2-Advanced-Manufacturing-Sector-UKR.pdf",
+      "citation": "UkraineInvest FDI strategy, 2021, Ukraine wiring-harness and component plants supplying European OEM and Tier-1 programs",
+      "confidence": 0.7
+    },
+    {
+      "source": "MGA",
+      "target": "UA_HARNESS",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2021-08-01",
+      "source_url": "https://ukraineinvest.gov.ua/wp-content/uploads/2021/08/FDI-Strategy-Section-2-Advanced-Manufacturing-Sector-UKR.pdf",
+      "citation": "UkraineInvest FDI strategy, 2021, Ukraine wiring-harness and component plants supplying European OEM and Tier-1 programs",
+      "confidence": 0.7
+    },
+    {
+      "source": "UA_HARNESS",
+      "target": "ALV",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2021-05-19",
+      "source_url": "https://etisoft.com.ua/etisoft-has-become-a-supplier-to-factories-of-autoliv",
+      "citation": "Etisoft, 2021-05-19, Ukrainian supplier qualified to Autoliv factories",
+      "confidence": 0.65
+    },
+    {
+      "source": "ALV",
+      "target": "UA_HARNESS",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2021-05-19",
+      "source_url": "https://etisoft.com.ua/etisoft-has-become-a-supplier-to-factories-of-autoliv",
+      "citation": "Etisoft, 2021-05-19, Ukrainian supplier qualified to Autoliv factories",
+      "confidence": 0.65
     }
   ]
 }

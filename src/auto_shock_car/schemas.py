@@ -232,10 +232,11 @@ class EdgarShockCandidate(BaseModel):
 
 
 class OperationalImpactReceipt(BaseModel):
-    """Retrospective operational outcome from a 10-Q, 10-K, or 20-F.
+    """Retrospective operational outcome from a 10-Q, 10-K, 20-F, or 6-K.
 
-    The fixed ``evaluation_ground_truth`` role keeps realized production,
-    downtime, and cost outcomes out of pre-event model features.
+    8-K and 6-K Exhibit 99 earnings or press-release text is also parsed for
+    these receipts. The fixed ``evaluation_ground_truth`` role keeps realized
+    production, downtime, and cost outcomes out of pre-event model features.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
