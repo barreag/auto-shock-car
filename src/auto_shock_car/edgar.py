@@ -12,10 +12,11 @@ import json
 import os
 import re
 import time
-from datetime import date, datetime
+from collections.abc import Iterable
+from datetime import UTC, date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any, Iterable, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlencode
 
 import pandas as pd
@@ -75,8 +76,16 @@ IMPACT_KEYWORDS: dict[str, ImpactType] = {
 }
 
 IMPACT_PATTERNS: tuple[tuple[re.Pattern[str], ImpactType, str], ...] = (
-    (re.compile(r"restart(?:ing)?(?:\s+\w+){0,6}\s+production", re.IGNORECASE), "production_cut", "restarting production"),
-    (re.compile(r"drop in (?:automobile |vehicle )?production", re.IGNORECASE), "production_cut", "drop in automobile production"),
+    (
+        re.compile(r"restart(?:ing)?(?:\s+\w+){0,6}\s+production", re.IGNORECASE),
+        "production_cut",
+        "restarting production",
+    ),
+    (
+        re.compile(r"drop in (?:automobile |vehicle )?production", re.IGNORECASE),
+        "production_cut",
+        "drop in automobile production",
+    ),
     (re.compile(r"relocat(?:e|ing) production", re.IGNORECASE), "production_cut", "relocate production"),
 )
 
@@ -257,8 +266,7 @@ class InsightExtractor(Protocol):
         self,
         text: str,
         filing: EdgarFilingRef,
-    ) -> tuple[list[EdgarShockCandidate], list[OperationalImpactReceipt]]:
-        ...
+    ) -> tuple[list[EdgarShockCandidate], list[OperationalImpactReceipt]]: ...
 
 
 class DeterministicInsightExtractor:
@@ -316,16 +324,21 @@ class DeterministicInsightExtractor:
             matched = match_impact_sentence(sentence)
             if matched is None:
                 continue
-            _, impact_type = matched
-            receipts.append(
-                OperationalImpactReceipt(
-                    filing=filing,
-                    impact_type=impact_type,
-                    verbatim_quote=sentence,
-                    quantitative_hints=extract_quantitative_hints(sentence),
-                    role="evaluation_ground_truth",
+            matched_keywords, _ = matched
+            impact_types = {IMPACT_KEYWORDS[keyword] for keyword in matched_keywords if keyword in IMPACT_KEYWORDS}
+            for pattern, patterned_type, _label in IMPACT_PATTERNS:
+                if pattern.search(sentence):
+                    impact_types.add(patterned_type)
+            for impact_type in sorted(impact_types):
+                receipts.append(
+                    OperationalImpactReceipt(
+                        filing=filing,
+                        impact_type=impact_type,
+                        verbatim_quote=sentence,
+                        quantitative_hints=extract_quantitative_hints(sentence),
+                        role="evaluation_ground_truth",
+                    )
                 )
-            )
         return receipts
 
 
@@ -382,7 +395,11 @@ class EdgarClient:
         timeout_s: float = 30.0,
     ) -> None:
         self.offline = offline
-        self.user_agent = None if offline and not (user_agent or os.environ.get("SEC_EDGAR_USER_AGENT")) else resolve_user_agent(user_agent)
+        self.user_agent = (
+            None
+            if offline and not (user_agent or os.environ.get("SEC_EDGAR_USER_AGENT"))
+            else resolve_user_agent(user_agent)
+        )
         if not offline:
             self.user_agent = resolve_user_agent(user_agent)
         self.cache_root = cache_root or edgar_cache_dir(data_dir)
@@ -433,6 +450,16 @@ class EdgarClient:
                     )
                 response.raise_for_status()
                 path.write_bytes(response.content)
+                metadata = {
+                    "url": url,
+                    "bytes": len(response.content),
+                    "sha256": hashlib.sha256(response.content).hexdigest(),
+                    "fetched_at_utc": datetime.now(UTC).isoformat(),
+                    "status_code": response.status_code,
+                }
+                path.with_suffix(path.suffix + ".meta.json").write_text(
+                    json.dumps(metadata, indent=2), encoding="utf-8"
+                )
                 return response.content
             except (requests.RequestException, EdgarError) as exc:
                 last_error = exc
@@ -630,17 +657,13 @@ def collect_insights(
             candidates.extend(found_candidates)
             receipts.extend(found_receipts)
             for exhibit_html in exhibit_htmls:
-                exhibit_candidates, exhibit_receipts = parse_filing_text(
-                    exhibit_html, ref, extractor=engine
-                )
+                exhibit_candidates, exhibit_receipts = parse_filing_text(exhibit_html, ref, extractor=engine)
                 candidates.extend(exhibit_candidates)
                 if exhibit_receipts:
                     receipts.extend(exhibit_receipts)
                     continue
                 exhibit_text = (
-                    html_to_text(exhibit_html)
-                    if "<" in exhibit_html and ">" in exhibit_html
-                    else exhibit_html
+                    html_to_text(exhibit_html) if "<" in exhibit_html and ">" in exhibit_html else exhibit_html
                 )
                 extract_impacts = getattr(engine, "extract_impact_receipts", None)
                 if extract_impacts is None:
@@ -692,3 +715,63 @@ def parse_iso_date(value: str | None) -> date | None:
     if not value:
         return None
     return datetime.strptime(value, "%Y-%m-%d").date()
+
+
+def load_seen_accessions(state_path: Path) -> set[str]:
+    if not state_path.exists():
+        return set()
+    try:
+        payload = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    return set(payload.get("seen_accessions", []))
+
+
+def save_seen_accessions(state_path: Path, accessions: Iterable[str]) -> None:
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "seen_accessions": sorted(set(accessions)),
+        "updated_at_utc": datetime.now(UTC).isoformat(),
+    }
+    state_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def filter_new_filings(filings: Iterable[EdgarFilingRef], seen_accessions: set[str]) -> list[EdgarFilingRef]:
+    return [filing for filing in filings if filing.accession_number not in seen_accessions]
+
+
+def evaluate_extractor_golden_set(
+    cases: Iterable[dict[str, Any]],
+    extractor: InsightExtractor | None = None,
+) -> dict[str, float | int]:
+    """Precision/recall/F1 for impact labels in a human-labeled golden set.
+
+    Each case: text, filing (EdgarFilingRef), expected_impact_types iterable.
+    """
+    engine = extractor or DeterministicInsightExtractor()
+    tp = fp = fn = 0
+    for case in cases:
+        _, receipts = parse_filing_text(str(case["text"]), case["filing"], extractor=engine)
+        predicted = {receipt.impact_type for receipt in receipts}
+        expected = set(case.get("expected_impact_types", []))
+        tp += len(predicted & expected)
+        fp += len(predicted - expected)
+        fn += len(expected - predicted)
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"tp": tp, "fp": fp, "fn": fn, "precision": precision, "recall": recall, "f1": f1}
+
+
+def assert_no_receipt_feature_columns(columns: Iterable[str]) -> None:
+    forbidden = {
+        "impact_type",
+        "operational_impact",
+        "lost_units",
+        "downtime",
+        "dollar_impact",
+        "evaluation_ground_truth",
+    }
+    leaked = forbidden.intersection(columns)
+    if leaked:
+        raise ValueError(f"EDGAR ground-truth columns cannot be model features: {sorted(leaked)}")

@@ -4,8 +4,7 @@ from auto_shock_car.graphs import load_snapshot_model
 
 def _has_edge(snapshot, source: str, target: str, edge_type: str) -> bool:
     return any(
-        edge.source == source and edge.target == target and edge.edge_type == edge_type
-        for edge in snapshot.edges
+        edge.source == source and edge.target == target and edge.edge_type == edge_type for edge in snapshot.edges
     )
 
 

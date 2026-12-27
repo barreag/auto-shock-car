@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
-import math
+import threading
 import time
-from datetime import date, datetime, timezone
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Iterable
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -19,10 +21,7 @@ from auto_shock_car.paths import cache_dir, find_data_dir
 from auto_shock_car.schemas import TickerRecord
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}"
-USER_AGENT = (
-    "Mozilla/5.0 (compatible; auto-shock-car/0.1; research; "
-    "+https://github.com/barreag/auto-shock-car)"
-)
+USER_AGENT = "Mozilla/5.0 (compatible; auto-shock-car/0.1; research; +https://github.com/barreag/auto-shock-car)"
 DEFAULT_START = date(2010, 1, 1)
 DEFAULT_END = date(2026, 12, 24)
 
@@ -32,7 +31,7 @@ class PriceLoaderError(RuntimeError):
 
 
 def _unix(day: date) -> int:
-    return int(datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp())
+    return int(datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp())
 
 
 def cache_path(ticker: str, cache_root: Path, fmt: str = "parquet") -> Path:
@@ -45,7 +44,7 @@ def _to_local_dates(timestamps: list[int], calendar: str) -> list[date]:
     tz = ZoneInfo(EXCHANGE_TZ.get(calendar, "UTC"))
     out: list[date] = []
     for ts in timestamps:
-        local = datetime.fromtimestamp(int(ts), tz=timezone.utc).astimezone(tz)
+        local = datetime.fromtimestamp(int(ts), tz=UTC).astimezone(tz)
         out.append(local.date())
     return out
 
@@ -98,7 +97,7 @@ def fetch_yahoo_chart(
     timeout_s: float = 30.0,
 ) -> pd.DataFrame:
     sess = session or requests.Session()
-    params = {
+    params: dict[str, str | int] = {
         "period1": _unix(start),
         "period2": _unix(end) + 86400,
         "interval": "1d",
@@ -117,9 +116,7 @@ def fetch_yahoo_chart(
                 raise PriceLoaderError(f"{ticker}: HTTP 404, symbol missing or delisted")
             response.raise_for_status()
             payload = response.json()
-            frame = parse_chart_payload(payload, ticker=ticker, calendar=calendar)
-            time.sleep(pause_s)
-            return frame
+            return parse_chart_payload(payload, ticker=ticker, calendar=calendar)
         except (requests.RequestException, PriceLoaderError, json.JSONDecodeError, ValueError) as exc:
             last_error = exc
             time.sleep(pause_s * (2**attempt))
@@ -132,12 +129,14 @@ def write_cache(frame: pd.DataFrame, path: Path) -> None:
     out["date"] = pd.to_datetime(out["date"]).dt.strftime("%Y-%m-%d")
     if path.suffix == ".csv":
         out.to_csv(path, index=False)
+        write_cache_metadata(frame, path)
         return
     try:
         out.to_parquet(path, index=False)
     except (ImportError, ValueError):
         csv_path = path.with_suffix(".csv")
         out.to_csv(csv_path, index=False)
+    write_cache_metadata(frame, path)
 
 
 def read_cache(path: Path) -> pd.DataFrame:
@@ -153,6 +152,48 @@ def read_cache(path: Path) -> pd.DataFrame:
         raise FileNotFoundError(path)
     frame["date"] = pd.to_datetime(frame["date"]).dt.date
     return frame
+
+
+def cache_metadata_path(path: Path) -> Path:
+    return path.with_suffix(path.suffix + ".meta.json")
+
+
+def write_cache_metadata(frame: pd.DataFrame, path: Path, *, source: str = "yahoo") -> dict:
+    dates = pd.to_datetime(frame["date"]) if not frame.empty else pd.Series(dtype="datetime64[ns]")
+    metadata = {
+        "source": source,
+        "rows": int(len(frame)),
+        "start": None if dates.empty else str(dates.min().date()),
+        "end": None if dates.empty else str(dates.max().date()),
+        "written_at_utc": datetime.now(UTC).isoformat(),
+    }
+    meta_path = cache_metadata_path(path)
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+    meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    return metadata
+
+
+def read_cache_metadata(path: Path) -> dict | None:
+    meta_path = cache_metadata_path(path)
+    if not meta_path.exists():
+        return None
+    try:
+        return json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def cache_is_stale(frame: pd.DataFrame, *, end: date, max_age_days: int = 3) -> bool:
+    if frame.empty:
+        return True
+    latest = pd.to_datetime(frame["date"]).max().date()
+    return (end - latest).days > max_age_days
+
+
+def merge_price_frames(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
+    merged = pd.concat([old, new], ignore_index=True)
+    merged["date"] = pd.to_datetime(merged["date"]).dt.date
+    return merged.drop_duplicates(subset=["date"], keep="last").sort_values("date").reset_index(drop=True)
 
 
 def apply_spac_filter(frame: pd.DataFrame, record: TickerRecord) -> pd.DataFrame:
@@ -181,6 +222,9 @@ class PriceStore:
 
     def __init__(self, frames: dict[str, pd.DataFrame]):
         self.frames = frames
+        self._adj_close_cache: dict[str, pd.Series] = {}
+        self._returns_cache: dict[str, pd.Series] = {}
+        self._trading_dates_cache: dict[str, set[date]] = {}
 
     def get(self, ticker: str) -> pd.DataFrame:
         if ticker not in self.frames:
@@ -188,14 +232,26 @@ class PriceStore:
         return self.frames[ticker]
 
     def adj_close(self, ticker: str) -> pd.Series:
-        frame = self.get(ticker)
-        series = pd.Series(frame["adj_close"].to_numpy(), index=pd.to_datetime(frame["date"]))
-        series.name = ticker
-        return series.sort_index()
+        if ticker not in self._adj_close_cache:
+            frame = self.get(ticker)
+            series = pd.Series(
+                frame["adj_close"].to_numpy(dtype=float),
+                index=pd.DatetimeIndex(pd.to_datetime(frame["date"])).tz_localize(None),
+            )
+            series.name = ticker
+            self._adj_close_cache[ticker] = series.sort_index()
+        return self._adj_close_cache[ticker]
+
+    def returns(self, ticker: str) -> pd.Series:
+        if ticker not in self._returns_cache:
+            self._returns_cache[ticker] = log_returns(self.adj_close(ticker)).dropna()
+        return self._returns_cache[ticker]
 
     def trading_dates(self, ticker: str) -> set[date]:
-        frame = self.get(ticker)
-        return set(frame["date"].tolist())
+        if ticker not in self._trading_dates_cache:
+            frame = self.get(ticker)
+            self._trading_dates_cache[ticker] = set(pd.to_datetime(frame["date"]).dt.date)
+        return self._trading_dates_cache[ticker]
 
 
 def load_prices(
@@ -209,6 +265,9 @@ def load_prices(
     end: date = DEFAULT_END,
     apply_spac: bool = True,
     pause_s: float = 0.6,
+    refresh_stale: bool = False,
+    max_age_days: int = 3,
+    max_workers: int = 1,
 ) -> PriceStore:
     root = data_dir or find_data_dir()
     catalog = ticker_map(str(root))
@@ -220,42 +279,81 @@ def load_prices(
     if fixture_dir is not None:
         fixture_frames = load_fixture_prices(fixture_dir)
 
-    session = requests.Session()
+    # Resolve cache/fixture first; only missing/stale tickers touch network.
+    pending: dict[str, tuple[date, pd.DataFrame | None]] = {}
     for ticker in wanted:
         record = catalog.get(ticker)
-        calendar = record.calendar if record is not None else "US"
         frame: pd.DataFrame | None = None
         if ticker in fixture_frames:
             frame = fixture_frames[ticker]
         else:
-            cached = cache_path(ticker, cache)
             try:
-                frame = read_cache(cached)
+                frame = read_cache(cache_path(ticker, cache))
             except FileNotFoundError:
                 frame = None
-        if frame is None:
-            if offline:
-                raise PriceLoaderError(
-                    f"{ticker}: offline mode requires cache or fixtures under {cache}"
+        if frame is not None and not (
+            refresh_stale and ticker not in fixture_frames and cache_is_stale(frame, end=end, max_age_days=max_age_days)
+        ):
+            if apply_spac and record is not None:
+                frame = apply_spac_filter(frame, record)
+            frames[ticker] = frame.reset_index(drop=True)
+            continue
+        if offline:
+            raise PriceLoaderError(f"{ticker}: offline mode requires cache or fixtures under {cache}")
+        fetch_start = start
+        if frame is not None and not frame.empty:
+            latest = pd.to_datetime(frame["date"]).max().date()
+            # Overlap a few sessions so adjusted-close revisions are captured.
+            fetch_start = max(start, latest - pd.Timedelta(days=7).to_pytimedelta())
+        pending[ticker] = (fetch_start, frame)
+
+    if pending:
+        semaphore = threading.Semaphore(max(1, max_workers))
+        last_request = [0.0]
+        lock = threading.Lock()
+
+        def fetch_one(ticker: str) -> tuple[str, pd.DataFrame]:
+            fetch_start, cached_frame = pending[ticker]
+            record = catalog.get(ticker)
+            calendar = record.calendar if record is not None else "US"
+            with semaphore:
+                if pause_s > 0:
+                    with lock:
+                        wait = pause_s - (time.monotonic() - last_request[0])
+                        if wait > 0:
+                            time.sleep(wait)
+                        last_request[0] = time.monotonic()
+                fetched = fetch_yahoo_chart(
+                    ticker,
+                    calendar=calendar,
+                    start=fetch_start,
+                    end=end,
+                    session=requests.Session(),
+                    pause_s=pause_s,
                 )
-            frame = fetch_yahoo_chart(
-                ticker,
-                calendar=calendar,
-                start=start,
-                end=end,
-                session=session,
-                pause_s=pause_s,
-            )
-            write_cache(frame, cache_path(ticker, cache))
-        if apply_spac and record is not None:
-            frame = apply_spac_filter(frame, record)
-        frames[ticker] = frame.reset_index(drop=True)
-    return PriceStore(frames)
+            merged = merge_price_frames(cached_frame, fetched) if cached_frame is not None else fetched
+            write_cache(merged, cache_path(ticker, cache))
+            return ticker, merged
+
+        if max_workers <= 1:
+            fetched_rows = [fetch_one(ticker) for ticker in pending]
+        else:
+            fetched_rows = []
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                futures = [executor.submit(fetch_one, ticker) for ticker in pending]
+                for future in as_completed(futures):
+                    fetched_rows.append(future.result())
+        for ticker, frame in fetched_rows:
+            record = catalog.get(ticker)
+            if apply_spac and record is not None:
+                frame = apply_spac_filter(frame, record)
+            frames[ticker] = frame.reset_index(drop=True)
+    return PriceStore({ticker: frames[ticker] for ticker in wanted})
 
 
 def log_returns(adj_close: pd.Series) -> pd.Series:
     prices = adj_close.astype(float)
     ratio = prices / prices.shift(1)
-    logged = ratio.apply(lambda x: math.log(x) if pd.notna(x) and x > 0 else float("nan"))
-    logged.name = adj_close.name
+    values = np.where(ratio.to_numpy(dtype=float) > 0, ratio.to_numpy(dtype=float), np.nan)
+    logged = pd.Series(np.log(values), index=adj_close.index, name=adj_close.name)
     return logged

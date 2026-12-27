@@ -1,18 +1,17 @@
 from datetime import date
 
 import numpy as np
-import pandas as pd
 
 from auto_shock_car.car import (
     abnormal_returns,
     choose_sector_benchmark,
+    compute_firm_car,
     fit_market_sector_ols,
     locate_day0_position,
     window_car,
 )
 from auto_shock_car.catalog import shock_map, ticker_map
-from auto_shock_car.prices import PriceStore, load_prices
-from auto_shock_car.car import compute_firm_car
+from auto_shock_car.prices import load_prices
 
 
 def test_ols_recovers_known_betas_and_car(synthetic_ols_panel):

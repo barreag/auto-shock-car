@@ -11,7 +11,7 @@ from auto_shock_car.graphs import (
     load_graph,
     load_snapshot_model,
 )
-from auto_shock_car.schemas import GraphEdge, GraphSnapshot
+from auto_shock_car.schemas import GraphEdge
 
 
 def test_anchor_ids_match_catalog_dates(data_dir):

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -53,7 +52,13 @@ def write_synthetic_prices(dest: Path, start: date = date(2010, 1, 4), end: date
         m = factor_returns[record.calendar].reindex(idx).fillna(0.0)
         s = sector_returns[record.calendar].reindex(idx).fillna(0.0)
         if record.group == "BENCHMARK":
-            rets = m if record.ticker == record.market_benchmark or record.ticker.startswith("^") or record.ticker == "000001.SS" else s
+            rets = (
+                m
+                if record.ticker == record.market_benchmark
+                or record.ticker.startswith("^")
+                or record.ticker == "000001.SS"
+                else s
+            )
             if record.ticker in {"CARZ", "XLI", "SOXX", "LIT"}:
                 rets = 0.7 * m + 0.3 * s
         else:
@@ -63,10 +68,14 @@ def write_synthetic_prices(dest: Path, start: date = date(2010, 1, 4), end: date
             rets = 0.0001 + beta_m * m + beta_s * s + noise
         prices = 100 * np.exp(np.cumsum(rets.to_numpy()))
         # Yahoo-style SPAC backfill for LCID / MP so the loader filter is testable.
-        frame = pd.DataFrame({"date": [d.isoformat() for d in sessions], "adj_close": prices, "close": prices, "ticker": record.ticker})
+        frame = pd.DataFrame(
+            {"date": [d.isoformat() for d in sessions], "adj_close": prices, "close": prices, "ticker": record.ticker}
+        )
         if record.post_spac_start_date is not None:
             spac_start = record.listing_start or start
-            spac_sessions = [d for d in _sessions(record.calendar, spac_start, record.post_spac_start_date - timedelta(days=1))]
+            spac_sessions = [
+                d for d in _sessions(record.calendar, spac_start, record.post_spac_start_date - timedelta(days=1))
+            ]
             if spac_sessions:
                 spac_prices = 10 + np.linspace(0, 0.4, len(spac_sessions))
                 spac = pd.DataFrame(
@@ -77,7 +86,10 @@ def write_synthetic_prices(dest: Path, start: date = date(2010, 1, 4), end: date
                         "ticker": record.ticker,
                     }
                 )
-                frame = pd.concat([spac, frame.loc[pd.to_datetime(frame["date"]).dt.date >= record.post_spac_start_date]], ignore_index=True)
+                frame = pd.concat(
+                    [spac, frame.loc[pd.to_datetime(frame["date"]).dt.date >= record.post_spac_start_date]],
+                    ignore_index=True,
+                )
         safe = record.ticker.replace("^", "IDX_")
         frame.to_csv(dest / f"{safe}.csv", index=False)
         market_paths[record.ticker] = pd.Series(prices, index=idx)
