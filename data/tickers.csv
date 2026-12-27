@@ -1,6 +1,7 @@
 ticker,name,group,exchange,currency,calendar,hq_country,market_benchmark,sector_benchmark,listing_start,post_spac_start_date
 TM,Toyota Motor Corporation,OEM,NYSE,USD,US,JP,^GSPC,CARZ,2010-01-04,
 F,Ford Motor Company,OEM,NYSE,USD,US,US,^GSPC,CARZ,2010-01-04,
+GM,General Motors Company,OEM,NYSE,USD,US,US,^GSPC,CARZ,2010-11-18,
 STLA,Stellantis N.V.,OEM,NYSE,USD,US,NL,^GSPC,CARZ,2010-06-09,
 HMC,"Honda Motor Co., Ltd.",OEM,NYSE,USD,US,JP,^GSPC,CARZ,2010-01-04,
 TSLA,"Tesla, Inc.",OEM,NASDAQ,USD,US,US,^GSPC,CARZ,2010-06-29,

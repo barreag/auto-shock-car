@@ -10,11 +10,11 @@ import networkx as nx
 
 from auto_shock_car.catalog import shock_map, ticker_map
 from auto_shock_car.paths import find_data_dir, graphs_dir
-from auto_shock_car.schemas import GraphEdge, GraphSnapshot, ShockRecord
+from auto_shock_car.schemas import GraphSnapshot, ShockRecord
 
 ANCHOR_SHOCK_IDS = ("S03", "S05", "S09", "S10", "S07")
 EDGE_TYPES = ("SUPPLIES", "CUSTOMER_OF", "OWNED_BY", "HQ_IN")
-SUPPLY_EDGE_TYPES = ("SUPPLIES", "CUSTOMER_OF", "OWNED_BY")
+SUPPLY_EDGE_TYPES = ("SUPPLIES", "CUSTOMER_OF", "OWNED_BY", "EXPOSED_TO", "DEPENDS_ON_ROUTE", "SUBJECT_TO_POLICY")
 
 
 class GraphLeakageError(AssertionError):
@@ -33,13 +33,10 @@ def load_snapshot_model(shock_id: str, data_dir: Path | None = None) -> GraphSna
 
 def assert_no_lookahead(snapshot: GraphSnapshot, shock: ShockRecord) -> None:
     if snapshot.shock_id != shock.shock_id:
-        raise GraphLeakageError(
-            f"Snapshot {snapshot.shock_id} does not match shock {shock.shock_id}"
-        )
+        raise GraphLeakageError(f"Snapshot {snapshot.shock_id} does not match shock {shock.shock_id}")
     if snapshot.event_date != shock.event_date:
         raise GraphLeakageError(
-            f"{shock.shock_id} snapshot event_date {snapshot.event_date} "
-            f"!= catalog {shock.event_date}"
+            f"{shock.shock_id} snapshot event_date {snapshot.event_date} != catalog {shock.event_date}"
         )
     for edge in snapshot.edges:
         if not (edge.evidence_date < shock.event_date):
@@ -71,6 +68,12 @@ def snapshot_to_graph(snapshot: GraphSnapshot) -> nx.MultiDiGraph:
             source_url=edge.source_url,
             citation=edge.citation,
             confidence=edge.confidence,
+            supplier_share=edge.supplier_share,
+            exposure_weight=edge.exposure_weight,
+            substitutability=edge.substitutability,
+            inventory_buffer_days=edge.inventory_buffer_days,
+            capacity_share=edge.capacity_share,
+            sign=edge.sign,
         )
     graph.graph["shocked_nodes"] = list(snapshot.shocked_nodes)
     return graph
@@ -108,9 +111,7 @@ def _attach_missing_hq_edges(graph: nx.MultiDiGraph, shock: ShockRecord, data_di
         country = record.hq_country
         if country not in graph:
             graph.add_node(country, node_type="country", name=country, ticker=None, country=country)
-        already = any(
-            data.get("edge_type") == "HQ_IN" for _, _, data in graph.out_edges(ticker, data=True)
-        )
+        already = any(data.get("edge_type") == "HQ_IN" for _, _, data in graph.out_edges(ticker, data=True))
         if already:
             continue
         evidence = date(2010, 1, 4)
@@ -135,11 +136,7 @@ def load_anchor_graphs(data_dir: Path | None = None) -> dict[str, nx.MultiDiGrap
 
 
 def edges_of_type(graph: nx.MultiDiGraph, edge_type: str) -> list[tuple[str, str, dict]]:
-    return [
-        (u, v, data)
-        for u, v, data in graph.edges(data=True)
-        if data.get("edge_type") == edge_type
-    ]
+    return [(u, v, data) for u, v, data in graph.edges(data=True) if data.get("edge_type") == edge_type]
 
 
 def is_country_node(graph: nx.MultiDiGraph, node: str) -> bool:
@@ -165,8 +162,89 @@ def undirected_supply_view(graph: nx.MultiDiGraph) -> nx.Graph:
             continue
         if u not in view or v not in view:
             continue
+        confidence = float(data.get("confidence") or 0.0)
+        exposure = data.get("exposure_weight")
+        if exposure is None:
+            exposure = data.get("supplier_share")
+        strength = confidence if exposure is None else max(confidence, float(exposure))
         if view.has_edge(u, v):
-            view[u][v]["weight"] = min(view[u][v].get("weight", 1.0), 1.0)
+            if strength > view[u][v].get("strength", 0.0):
+                view[u][v].update(weight=1.0, strength=strength, edge_type=data.get("edge_type"))
         else:
-            view.add_edge(u, v, weight=1.0, edge_type=data.get("edge_type"))
+            view.add_edge(u, v, weight=1.0, strength=strength, edge_type=data.get("edge_type"))
     return view
+
+
+def available_graph_ids(data_dir: Path | None = None) -> tuple[str, ...]:
+    """Discover validated snapshot files instead of hard-coding only anchors."""
+    root = graphs_dir(data_dir)
+    if not root.exists():
+        return ()
+    return tuple(sorted(path.stem for path in root.glob("S*.json")))
+
+
+def validate_snapshot(snapshot: GraphSnapshot, shock: ShockRecord) -> list[str]:
+    """Return structural/evidence problems; empty means valid."""
+    problems: list[str] = []
+    try:
+        assert_no_lookahead(snapshot, shock)
+    except GraphLeakageError as exc:
+        problems.append(str(exc))
+    node_ids = [node.node_id for node in snapshot.nodes]
+    if len(node_ids) != len(set(node_ids)):
+        problems.append("duplicate node_id values")
+    known = set(node_ids)
+    for node in snapshot.shocked_nodes:
+        if node not in known:
+            problems.append(f"shocked node {node} missing from nodes")
+    seen_edges: set[tuple[str, str, str, str]] = set()
+    for edge in snapshot.edges:
+        if edge.source not in known:
+            problems.append(f"edge source {edge.source} missing from nodes")
+        if edge.target not in known and edge.edge_type != "HQ_IN":
+            problems.append(f"edge target {edge.target} missing from nodes")
+        if not edge.source_url.startswith(("https://", "http://")):
+            problems.append(f"edge {edge.source}->{edge.target} lacks public source_url")
+        if not edge.citation.strip():
+            problems.append(f"edge {edge.source}->{edge.target} lacks citation")
+        key = (edge.source, edge.target, edge.edge_type, edge.source_url)
+        if key in seen_edges:
+            problems.append(f"duplicate edge evidence {key}")
+        seen_edges.add(key)
+    return problems
+
+
+def graph_coverage_report(data_dir: Path | None = None) -> list[dict[str, object]]:
+    """Coverage/evidence-gap report for every catalog shock; never fabricates graphs."""
+    root = data_dir or find_data_dir()
+    available = set(available_graph_ids(root))
+    rows: list[dict[str, object]] = []
+    for shock_id, shock in sorted(shock_map(str(root)).items()):
+        row: dict[str, object] = {
+            "shock_id": shock_id,
+            "event_date": shock.event_date.isoformat(),
+            "split": shock.split,
+            "failure_mode": shock.failure_mode,
+            "has_graph": shock_id in available,
+            "nodes": 0,
+            "edges": 0,
+            "supply_edges": 0,
+            "weighted_edges": 0,
+            "valid": False,
+            "problems": "missing point-in-time graph snapshot",
+        }
+        if shock_id in available:
+            snapshot = load_snapshot_model(shock_id, root)
+            problems = validate_snapshot(snapshot, shock)
+            row.update(
+                nodes=len(snapshot.nodes),
+                edges=len(snapshot.edges),
+                supply_edges=sum(e.edge_type in SUPPLY_EDGE_TYPES for e in snapshot.edges),
+                weighted_edges=sum(
+                    e.supplier_share is not None or e.exposure_weight is not None for e in snapshot.edges
+                ),
+                valid=not problems,
+                problems="; ".join(problems),
+            )
+        rows.append(row)
+    return rows

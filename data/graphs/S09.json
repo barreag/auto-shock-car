@@ -21,6 +21,13 @@
       "country": "US"
     },
     {
+      "node_id": "GM",
+      "node_type": "firm",
+      "name": "General Motors Company",
+      "ticker": "GM",
+      "country": "US"
+    },
+    {
       "node_id": "STLA",
       "node_type": "firm",
       "name": "Stellantis N.V.",
@@ -564,6 +571,15 @@
       "source_url": "https://finance.yahoo.com/quote/F",
       "citation": "Ford Motor Company headquarters country from the public issuer listing",
       "confidence": 0.75
+    },
+    {
+      "source": "GM",
+      "target": "US",
+      "edge_type": "HQ_IN",
+      "evidence_date": "2010-11-17",
+      "source_url": "https://www.newswire.ca/news-releases/general-motors-company-prices-public-offering-of-common-and-preferred-stock-546274282.html",
+      "citation": "General Motors Company 2010-11-17 offering release: NYSE ticker GM, trading from 2010-11-18, global headquarters in Detroit",
+      "confidence": 0.95
     },
     {
       "source": "STLA",

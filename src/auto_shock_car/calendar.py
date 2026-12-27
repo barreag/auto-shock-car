@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 # Close times are local to each cash equity session.
@@ -443,7 +443,7 @@ class Day0Result:
 def session_close_utc(calendar: str, session_date: date) -> datetime:
     tz = ZoneInfo(EXCHANGE_TZ[calendar])
     local_close = datetime.combine(session_date, EXCHANGE_CLOSE[calendar], tzinfo=tz)
-    return local_close.astimezone(timezone.utc)
+    return local_close.astimezone(UTC)
 
 
 def is_weekend(session_date: date) -> bool:
@@ -466,7 +466,7 @@ def iter_candidate_dates(start: date, horizon_days: int = 21) -> list[date]:
 
 def naive_day0(calendar: str, event_timestamp_utc: datetime) -> date:
     """First weekday session whose close is after the event, ignoring holidays."""
-    ts = event_timestamp_utc.astimezone(timezone.utc)
+    ts = event_timestamp_utc.astimezone(UTC)
     local_date = ts.astimezone(ZoneInfo(EXCHANGE_TZ[calendar])).date()
     for candidate in iter_candidate_dates(local_date - timedelta(days=1), horizon_days=14):
         if is_weekend(candidate):
@@ -485,7 +485,7 @@ def resolve_day0(
     """Day 0 is the first session on `calendar` that closes after the UTC event timestamp."""
     if calendar not in EXCHANGE_TZ:
         raise KeyError(f"Unknown calendar {calendar}")
-    ts = event_timestamp_utc.astimezone(timezone.utc)
+    ts = event_timestamp_utc.astimezone(UTC)
     local_date = ts.astimezone(ZoneInfo(EXCHANGE_TZ[calendar])).date()
     start = local_date - timedelta(days=1)
     chosen: date | None = None
@@ -498,8 +498,7 @@ def resolve_day0(
             break
     if chosen is None:
         raise RuntimeError(
-            f"No Day-0 session for calendar={calendar} after {ts.isoformat()} "
-            f"within {max_calendar_days} days"
+            f"No Day-0 session for calendar={calendar} after {ts.isoformat()} within {max_calendar_days} days"
         )
     naive = naive_day0(calendar, ts)
     delayed = chosen > naive

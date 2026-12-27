@@ -1,5 +1,4 @@
 from datetime import date
-from pathlib import Path
 
 import pandas as pd
 
@@ -46,7 +45,12 @@ def test_offline_loader_reads_fixtures_and_applies_spac(data_dir, fixture_price_
 
 
 def test_parse_chart_payload_rejects_empty_series():
-    payload = {"chart": {"result": [{"timestamp": [], "indicators": {"quote": [{"close": []}], "adjclose": [{"adjclose": []}]}}], "error": None}}
+    payload = {
+        "chart": {
+            "result": [{"timestamp": [], "indicators": {"quote": [{"close": []}], "adjclose": [{"adjclose": []}]}}],
+            "error": None,
+        }
+    }
     try:
         parse_chart_payload(payload, ticker="DCH", calendar="US")
         raised = False

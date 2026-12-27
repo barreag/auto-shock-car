@@ -9,7 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 FirmGroup = Literal["OEM", "TIER1", "TIER2", "BENCHMARK"]
 SplitName = Literal["train", "val", "test"]
-EdgeType = Literal["SUPPLIES", "CUSTOMER_OF", "OWNED_BY", "HQ_IN"]
+EdgeType = Literal[
+    "SUPPLIES", "CUSTOMER_OF", "OWNED_BY", "HQ_IN", "EXPOSED_TO", "DEPENDS_ON_ROUTE", "SUBJECT_TO_POLICY"
+]
 FailureMode = Literal[
     "natural_disaster_plant_fire",
     "geopolitical_trade_logistics",
@@ -108,6 +110,14 @@ class GraphEdge(BaseModel):
     source_url: str
     citation: str
     confidence: float = Field(ge=0.0, le=1.0)
+    # Optional point-in-time exposure attributes. Missing means unknown, never zero-filled
+    # as evidence. Values must come from sources dated strictly before the shock.
+    supplier_share: float | None = Field(default=None, ge=0.0, le=1.0)
+    exposure_weight: float | None = Field(default=None, ge=0.0, le=1.0)
+    substitutability: float | None = Field(default=None, ge=0.0, le=1.0)
+    inventory_buffer_days: float | None = Field(default=None, ge=0.0)
+    capacity_share: float | None = Field(default=None, ge=0.0, le=1.0)
+    sign: int = Field(default=-1, ge=-1, le=1)
 
     @model_validator(mode="after")
     def _hq_points_at_country(self) -> GraphEdge:
@@ -120,7 +130,7 @@ class GraphNode(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     node_id: str
-    node_type: Literal["firm", "private_firm", "facility", "country", "material"]
+    node_type: Literal["firm", "private_firm", "facility", "country", "material", "route", "policy", "exposure"]
     name: str
     ticker: str | None = None
     country: str | None = None
@@ -159,6 +169,16 @@ class CarObservation(BaseModel):
     car_0_5: float
     car_0_20: float
     scar_0_20: float | None = None
+    scar_0_5: float | None = None
+    placebo_car_m20_m15: float | None = None
+    placebo_car_m10_m5: float | None = None
+    pre_event_volatility: float | None = None
+    pre_event_mean_abs_return: float | None = None
+    pre_event_log_price: float | None = None
+    estimation_r2: float | None = None
+    factor_model: str = "market_sector"
+    estimation_start: int = -120
+    estimation_end: int = -10
 
 
 class ModelEvalResult(BaseModel):
@@ -172,6 +192,10 @@ class ModelEvalResult(BaseModel):
     mae: float
     rmse: float
     spearman: float | None = None
+    sign_accuracy: float | None = None
+    downside_topk_precision: float | None = None
+    downside_mae: float | None = None
+    pinball_loss: float | None = None
 
 
 ImpactType = Literal[

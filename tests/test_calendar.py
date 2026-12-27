@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from auto_shock_car.calendar import resolve_day0
 from auto_shock_car.catalog import shock_map
@@ -58,6 +58,6 @@ def test_tohoku_tokyo_day0_is_event_day(data_dir):
 
 def test_session_must_close_after_event_timestamp():
     # 15:10 JST is after the Tokyo cash close, so Day 0 is the next Tokyo session.
-    ts = datetime(2021, 3, 19, 6, 10, tzinfo=timezone.utc)  # 15:10 JST
+    ts = datetime(2021, 3, 19, 6, 10, tzinfo=UTC)  # 15:10 JST
     jp = resolve_day0("JP", ts)
     assert jp.day0 == date(2021, 3, 22)

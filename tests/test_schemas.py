@@ -1,19 +1,32 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 from pydantic import ValidationError
 
 from auto_shock_car.catalog import load_shocks, load_tickers
-from auto_shock_car.schemas import CarObservation, GraphEdge, ModelEvalResult, ShockRecord, TickerRecord
+from auto_shock_car.schemas import (
+    CarObservation,
+    GraphEdge,
+    ModelEvalResult,
+    ShockRecord,
+    TickerRecord,
+)
 
 
 def test_ticker_catalog_counts_and_fixes(data_dir):
     rows = load_tickers(str(data_dir))
     firms = [r for r in rows if r.is_firm]
     benches = [r for r in rows if not r.is_firm]
-    assert len(firms) == 57
+    assert len(firms) == 58
     assert len(benches) == 11
+    assert sum(r.group == "OEM" for r in firms) == 16
     tickers = {r.ticker for r in rows}
+    gm = next(r for r in rows if r.ticker == "GM")
+    assert gm.name == "General Motors Company"
+    assert gm.group == "OEM"
+    assert gm.exchange == "NYSE"
+    assert gm.hq_country == "US"
+    assert gm.listing_start == date(2010, 11, 18)
     assert "DCH" in tickers
     assert "AXL" not in tickers
     assert "SHA0.DE" in tickers
@@ -115,7 +128,7 @@ def test_car_and_eval_schemas():
     aware = ShockRecord(
         shock_id="S99",
         event_date=date(2020, 1, 1),
-        event_timestamp_utc=datetime(2020, 1, 1, 0, 0, tzinfo=timezone.utc),
+        event_timestamp_utc=datetime(2020, 1, 1, 0, 0, tzinfo=UTC),
         name="aware timestamp",
         failure_mode="natural_disaster_plant_fire",
         primary_shocked_node="US",

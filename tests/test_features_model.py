@@ -21,6 +21,9 @@ def test_graph_features_for_renesas_fire(data_dir):
     assert f_toyota["hq_country_match"] == 1
     assert f_ford["hq_country_match"] == 0
     assert set(FEATURE_COLUMNS).issubset(f_toyota)
+    assert f_renesas["reachable_flag"] == 1
+    assert f_renesas["hop_distance_capped"] == 0
+    assert f_renesas["inverse_hop_distance"] == 1
 
 
 def test_event_grouped_split_never_mixes_a_shock():
@@ -58,7 +61,18 @@ def test_end_to_end_baseline_on_fixture_panel(data_dir, fixture_price_dir):
     labeled = panel.dropna(subset=["car_0_5", "hop_distance"])
     assert labeled["split"].nunique() >= 2
     metrics, models = train_and_evaluate(labeled, target="car_0_5")
-    assert set(metrics["model_name"]) == {"hop_distance", "ridge", "hist_gradient_boosting"}
+    assert {
+        "zero",
+        "train_mean",
+        "train_median",
+        "hop_distance",
+        "ridge",
+        "elastic_net",
+        "hist_gradient_boosting",
+        "quantile_boosting_50",
+        "ridge_shrunk_zero",
+        "ridge_shrunk_median",
+    }.issubset(set(metrics["model_name"]))
     assert (metrics["mae"] >= 0).all()
     assert (metrics["rmse"] >= 0).all()
     per_event = metrics.dropna(subset=["shock_id"])

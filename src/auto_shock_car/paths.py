@@ -19,9 +19,7 @@ def find_data_dir() -> Path:
         candidate = root / "data"
         if (candidate / "tickers.csv").exists():
             return candidate
-    raise FileNotFoundError(
-        "Could not find data/tickers.csv. Run from the repository root or set AUTO_SHOCK_CAR_DATA."
-    )
+    raise FileNotFoundError("Could not find data/tickers.csv. Run from the repository root or set AUTO_SHOCK_CAR_DATA.")
 
 
 def cache_dir(data_dir: Path | None = None) -> Path:

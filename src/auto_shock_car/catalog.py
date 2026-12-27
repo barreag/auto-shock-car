@@ -22,8 +22,8 @@ def load_tickers(data_dir: str | None = None) -> tuple[TickerRecord, ...]:
     records = tuple(TickerRecord.model_validate(row) for row in frame.to_dict(orient="records"))
     firms = [r for r in records if r.is_firm]
     benches = [r for r in records if not r.is_firm]
-    if len(firms) != 57:
-        raise ValueError(f"Expected 57 firms, found {len(firms)}")
+    if len(firms) != 58:
+        raise ValueError(f"Expected 58 firms, found {len(firms)}")
     if len(benches) != 11:
         raise ValueError(f"Expected 11 benchmarks, found {len(benches)}")
     tickers = [r.ticker for r in records]

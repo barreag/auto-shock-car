@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from auto_shock_car import __version__
+from auto_shock_car.car import CarConfig
 from auto_shock_car.catalog import load_shocks, load_tickers
 from auto_shock_car.edgar import (
     DeterministicInsightExtractor,
@@ -21,11 +22,14 @@ from auto_shock_car.edgar import (
     us_filing_tickers,
     write_insight_outputs,
 )
+from auto_shock_car.evaluation import placebo_summary
+from auto_shock_car.graphs import available_graph_ids, graph_coverage_report
 from auto_shock_car.model import train_and_evaluate
 from auto_shock_car.panel import build_panel
 from auto_shock_car.paths import cache_dir, edgar_cache_dir, find_data_dir
 from auto_shock_car.prices import load_prices
 from auto_shock_car.schemas import EdgarFilingRef
+from auto_shock_car.validation import validate_catalogs, write_release_manifest
 
 
 def _add_common(parser: argparse.ArgumentParser) -> None:
@@ -46,11 +50,22 @@ def build_parser() -> argparse.ArgumentParser:
     fetch = sub.add_parser("fetch-prices", help="Download or load daily adjusted-close history")
     _add_common(fetch)
     fetch.add_argument("--tickers", nargs="*", default=None, help="Subset of Yahoo tickers")
+    fetch.add_argument("--refresh-stale", action="store_true", help="Incrementally refresh stale cache")
+    fetch.add_argument("--max-age-days", type=int, default=3)
+    fetch.add_argument("--max-workers", type=int, default=1, help="Bounded Yahoo fetch concurrency")
 
     panel = sub.add_parser("build-panel", help="Compute Day-0 CARs and graph features")
     _add_common(panel)
     panel.add_argument("--out", type=Path, default=Path("data/cache/panel.csv"))
     panel.add_argument("--shocks", nargs="*", default=None)
+    panel.add_argument("--factor-model", choices=["market_sector", "market_only"], default="market_sector")
+    panel.add_argument("--exclude-overlap", action="store_true")
+    panel.add_argument("--winsorize-quantile", type=float, default=None)
+    panel.add_argument(
+        "--all-shocks",
+        action="store_true",
+        help="Include catalog shocks without graph snapshots (default: available graph shocks only)",
+    )
 
     train = sub.add_parser("train-baseline", help="Train event-grouped Ridge and boosting baselines")
     _add_common(train)
@@ -58,13 +73,18 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--out", type=Path, default=Path("data/cache/baseline_metrics.csv"))
     train.add_argument("--target", default="car_0_5")
     train.add_argument("--shocks", nargs="*", default=None)
+    train.add_argument(
+        "--all-shocks",
+        action="store_true",
+        help="Include catalog shocks without graph snapshots (default: available graph shocks only)",
+    )
 
     search = sub.add_parser(
         "edgar-search",
         help=(
             "Search EDGAR for 8-K/6-K shock triggers and 10-Q/10-K/20-F/6-K operational receipts. "
             "Requires SEC_EDGAR_USER_AGENT with a real contact email."
-        )
+        ),
     )
     search.add_argument("--data-dir", type=Path, default=None)
     search.add_argument("--cache-dir", type=Path, default=None, help="Override data/cache/edgar")
@@ -115,6 +135,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional event tokens that a matched sentence must mention",
     )
     parse.add_argument("--out", type=Path, default=Path("data/cache/edgar/parsed.json"))
+
+    validate = sub.add_parser("validate-data", help="Validate catalogs and graph snapshots")
+    validate.add_argument("--data-dir", type=Path, default=None)
+    coverage = sub.add_parser("graph-coverage", help="Report graph coverage and evidence gaps")
+    coverage.add_argument("--data-dir", type=Path, default=None)
+    coverage.add_argument("--out", type=Path, default=None)
+    manifest = sub.add_parser("release-manifest", help="Write data release manifest with hashes")
+    manifest.add_argument("--data-dir", type=Path, default=None)
+    manifest.add_argument("--out", type=Path, default=Path("data/cache/release-manifest.json"))
     return parser
 
 
@@ -131,6 +160,9 @@ def cmd_fetch_prices(args: argparse.Namespace) -> int:
         cache_root=args.cache_dir or cache_dir(data_dir),
         offline=args.offline,
         fixture_dir=args.fixture_dir,
+        refresh_stale=args.refresh_stale,
+        max_age_days=args.max_age_days,
+        max_workers=args.max_workers,
     )
     summary = {
         ticker: {
@@ -151,7 +183,12 @@ def cmd_build_panel(args: argparse.Namespace) -> int:
         data_dir=data_dir,
         offline=args.offline,
         fixture_dir=args.fixture_dir,
-        shock_ids=args.shocks,
+        shock_ids=args.shocks or (None if args.all_shocks else list(available_graph_ids(data_dir))),
+        car_config=CarConfig(
+            factor_model=args.factor_model,
+            exclude_overlap=args.exclude_overlap,
+            winsorize_quantile=args.winsorize_quantile,
+        ),
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     panel.to_csv(args.out, index=False)
@@ -168,13 +205,17 @@ def cmd_train_baseline(args: argparse.Namespace) -> int:
             data_dir=data_dir,
             offline=args.offline,
             fixture_dir=args.fixture_dir,
-            shock_ids=args.shocks,
+            shock_ids=args.shocks or (None if args.all_shocks else list(available_graph_ids(data_dir))),
         )
     metrics, _ = train_and_evaluate(panel, target=args.target)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(args.out, index=False)
     pooled = metrics.loc[metrics["shock_id"].isna()]
     print(pooled.to_string(index=False))
+    placebo = placebo_summary(panel)
+    if not placebo.empty:
+        print("\nPlacebo/event windows:")
+        print(placebo.to_string(index=False))
     return 0
 
 
@@ -224,7 +265,7 @@ def cmd_edgar_parse(args: argparse.Namespace) -> int:
         cik=args.cik,
         form_type=args.form_type,
         accession_number=args.accession,
-        filing_date=parse_iso_date(args.filing_date),
+        filing_date=parse_iso_date(args.filing_date) or __import__("datetime").date.today(),
         report_date=parse_iso_date(args.report_date),
         filing_url=args.filing_url,
     )
@@ -254,6 +295,28 @@ def cmd_edgar_parse(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_validate_data(args: argparse.Namespace) -> int:
+    result = validate_catalogs(_data_dir(args))
+    print(json.dumps({k: v for k, v in result.items() if k != "coverage"}, indent=2))
+    return 0 if result["valid"] else 1
+
+
+def cmd_graph_coverage(args: argparse.Namespace) -> int:
+    rows = graph_coverage_report(_data_dir(args))
+    frame = pd.DataFrame(rows)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(args.out, index=False)
+    print(frame.to_string(index=False))
+    return 0
+
+
+def cmd_release_manifest(args: argparse.Namespace) -> int:
+    manifest = write_release_manifest(args.out, _data_dir(args))
+    print(json.dumps({"out": str(args.out), "valid": manifest["valid"], "graphs": manifest["graphs"]}, indent=2))
+    return 0 if manifest["valid"] else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -267,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_edgar_search(args)
     if args.command == "edgar-parse":
         return cmd_edgar_parse(args)
+    if args.command == "validate-data":
+        return cmd_validate_data(args)
+    if args.command == "graph-coverage":
+        return cmd_graph_coverage(args)
+    if args.command == "release-manifest":
+        return cmd_release_manifest(args)
     parser.error(f"Unknown command {args.command}")
     return 2
 
