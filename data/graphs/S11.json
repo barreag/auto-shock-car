@@ -1101,6 +1101,68 @@
       "confidence": 0.8,
       "sign": -1,
       "exposure_weight": 0.5
+    },
+    {
+      "source": "300750.SZ",
+      "target": "TSLA",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2023-01-31",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm",
+      "citation": "Tesla Form 10-K filed 2023-01-31, Panasonic and CATL cell suppliers; Gigafactory Shanghai and Berlin-Brandenburg; exposure_weight is judgmental, not measured",
+      "confidence": 0.85,
+      "sign": -1
+    },
+    {
+      "source": "TSLA",
+      "target": "300750.SZ",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2023-01-31",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm",
+      "citation": "Tesla Form 10-K filed 2023-01-31, Panasonic and CATL cell suppliers; Gigafactory Shanghai and Berlin-Brandenburg; exposure_weight is judgmental, not measured",
+      "confidence": 0.85,
+      "sign": -1
+    },
+    {
+      "source": "300750.SZ",
+      "target": "RED_SEA_SUEZ_ROUTE",
+      "edge_type": "DEPENDS_ON_ROUTE",
+      "evidence_date": "2023-01-31",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm",
+      "citation": "Tesla Form 10-K filed 2023-01-31 names this cell supplier; Asia-Europe vehicle and battery logistics used the Red Sea/Suez lane before the December pause; exposure_weight is judgmental, not measured",
+      "confidence": 0.7,
+      "sign": -1,
+      "exposure_weight": 0.4
+    },
+    {
+      "source": "6752.T",
+      "target": "TSLA",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2023-01-31",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm",
+      "citation": "Tesla Form 10-K filed 2023-01-31, Panasonic and CATL cell suppliers; Gigafactory Shanghai and Berlin-Brandenburg; exposure_weight is judgmental, not measured",
+      "confidence": 0.85,
+      "sign": -1
+    },
+    {
+      "source": "TSLA",
+      "target": "6752.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2023-01-31",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm",
+      "citation": "Tesla Form 10-K filed 2023-01-31, Panasonic and CATL cell suppliers; Gigafactory Shanghai and Berlin-Brandenburg; exposure_weight is judgmental, not measured",
+      "confidence": 0.85,
+      "sign": -1
+    },
+    {
+      "source": "6752.T",
+      "target": "RED_SEA_SUEZ_ROUTE",
+      "edge_type": "DEPENDS_ON_ROUTE",
+      "evidence_date": "2023-01-31",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm",
+      "citation": "Tesla Form 10-K filed 2023-01-31 names this cell supplier; Asia-Europe vehicle and battery logistics used the Red Sea/Suez lane before the December pause; exposure_weight is judgmental, not measured",
+      "confidence": 0.7,
+      "sign": -1,
+      "exposure_weight": 0.3
     }
   ]
 }
