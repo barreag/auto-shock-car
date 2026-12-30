@@ -14,7 +14,7 @@ NEW_GRAPHS = {
     "S02": {"TM", "HMC", "7201.T", "6902.T", "7259.T"},
     "S04": {"LYB", "BAS.DE", "GT", "TM", "GM", "TXN"},
     "S06": {"TM", "7201.T", "6902.T", "7259.T", "7270.T", "HMC"},
-    "S08": {"TSLA", "TM"},
+    "S08": {"TSLA", "TM", "6752.T"},
     "S14": {"ON", "STM", "NXPI", "IFX.DE", "TXN", "ADI", "APH", "GT"},
     "S15": {"TSLA", "VOW3.DE", "GM", "300750.SZ", "BAS.DE", "MGA", "VC", "LEA", "APTV"},
 }

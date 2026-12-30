@@ -29,12 +29,14 @@ S16 UAW exposure edge for GM is scored, not a non-scored node.
     DENSO (Fukushima), Aisin (Iwate), plus lower-weight northern-Kanto Subaru (Gunma) and
     Honda (Tochigi), which are adjacent to Tohoku, not in it. Not coded: Suzuki (Shizuoka
     plants only), Renesas/Panasonic (candidate sources could not be opened/verified).
-  - S08 Suez route dependence (2): Tesla (Shanghai-built Model 3s shipped to Zeebrugge through
-    Suez) and Toyota (CKD ocean lane via Suez to Antwerp for Kolin; lower weight because a
-    sea-rail alternative launched in Dec 2020). No other firm had opened pre-event evidence
-    naming Suez routing; post-event (2021-03-25/26) impact statements were not used.
-  - S11: Tesla route edge only; firm-level Asia-Europe lane evidence insufficient for broader graph.
-  - S12: CATL/Ford only; main China-EV importers are outside catalog and sign is ambiguous.
+  - S08 Suez route dependence (3): Tesla (Shanghai-built Model 3s shipped to Zeebrugge through
+    Suez), Toyota (CKD ocean lane via Suez to Antwerp for Kolin; lower weight because a
+    sea-rail alternative launched in Dec 2020), and Panasonic (Tesla Form 10-K for 2020 names
+    Panasonic cell supply into the Shanghai export flow). Post-event (2021-03-25/26) impact
+    statements were not used.
+  - S11: Tesla route edge plus CATL and Panasonic cell-supplier links from Tesla's Form 10-K
+    filed 2023-01-31, before the Red Sea pause.
+  - S12: CATL/Ford plus Tesla, whose Form 10-K filed 2024-01-29 names CATL as a cell supplier.
   - S13: weighted Mexico-production and import-share exposure; anticipation/confounding caveat.
   - S14 Malaysia production (8): ON Semiconductor, STMicroelectronics (Muar), NXP, Infineon
     (Kulim), Texas Instruments, Analog Devices (Penang test), Amphenol (Penang connectors),

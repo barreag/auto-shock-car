@@ -1112,6 +1112,37 @@
       "confidence": 0.8,
       "sign": -1,
       "exposure_weight": 0.3
+    },
+    {
+      "source": "6752.T",
+      "target": "TSLA",
+      "edge_type": "SUPPLIES",
+      "evidence_date": "2021-02-08",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000156459021004599/tsla-10k_20201231.htm",
+      "citation": "Tesla Form 10-K for 2020, Panasonic battery-cell supply; Shanghai-built vehicles later shipped to Europe through Suez; exposure_weight is judgmental, not measured",
+      "confidence": 0.75,
+      "sign": -1
+    },
+    {
+      "source": "TSLA",
+      "target": "6752.T",
+      "edge_type": "CUSTOMER_OF",
+      "evidence_date": "2021-02-08",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000156459021004599/tsla-10k_20201231.htm",
+      "citation": "Tesla Form 10-K for 2020, Panasonic battery-cell supply; Shanghai-built vehicles later shipped to Europe through Suez; exposure_weight is judgmental, not measured",
+      "confidence": 0.75,
+      "sign": -1
+    },
+    {
+      "source": "6752.T",
+      "target": "SUEZ_ROUTE",
+      "edge_type": "DEPENDS_ON_ROUTE",
+      "evidence_date": "2021-02-08",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000156459021004599/tsla-10k_20201231.htm",
+      "citation": "Tesla Form 10-K for 2020 names Panasonic cell supply; Shanghai vehicle exports to Europe used the Suez route; exposure_weight is judgmental, not measured",
+      "confidence": 0.65,
+      "sign": -1,
+      "exposure_weight": 0.3
     }
   ]
 }
